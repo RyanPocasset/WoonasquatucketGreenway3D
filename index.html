@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGIKS-Psi: Woonasquatucket River Greenway</title>
+<meta name="claude:search" content="AGIKS-Psi 3D lidar model of Woonasquatucket River Greenway sites stewarded by the Woonasquatucket River Watershed Council: Manton Gateway, Merino and Adventure Park, Riverside Park, Donigian Park, Westcott Park, Cricket Field and the Leo Bouchard Conservation Center. Every tree 5 m and taller can be picked and isolated, and buildings can be shown as smoothed solids apart from the vegetation. For urban forestry it maps existing and possible canopy, plantable space for small, medium and large trees and 1,682 candidate planting sites, with a canopy-goal calculator by park. A walk mode works like Street View, and an inferred leaf-on foliage layer fills the bare March crowns.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:#0a2540;--sea2:#123456;--sky:#8fd3ff;--pink:#ff5c8a;--paper:light-dark(#ffffff,#0f1b26);--ink:light-dark(#13212b,#e7eef3);--muted:light-dark(#566673,#9db0bd);--line:light-dark(#dbe3e8,#24384a);--view:light-dark(#e6eef3,#0b1620)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+button,select,input{font:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--sea);color:#fff;padding:12px max(16px,2vw);display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+header h1{font-weight:300;font-size:clamp(22px,2.4vw,32px);line-height:1.05;margin:0;flex:1 1 320px}
+header h1 b{font-weight:600}
+header h1 small{display:block;font-size:14px;font-weight:400;color:var(--sky);margin-top:4px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;border:1px solid #3a5f80;border-radius:8px;overflow:hidden}
+.seg button{background:transparent;color:#fff;border:0;padding:0 12px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sky);color:var(--sea);font-weight:600}
+header select{min-height:44px;border-radius:8px;border:1px solid #3a5f80;background:var(--sea2);color:#fff;padding:0 10px;font-size:16px}
+header label{font-size:14px;color:var(--sky)}
+</style>
+<header>
+  <h1><b>AGIKS-Psi</b> · Woonasquatucket River Greenway<small>WRWC Greenway sites in 3D · 2022 leaf-off lidar, NAIP 2012–2025 and change since 2011</small></h1>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Site" id="sites"></div>
+    <label for="mode">Colour by</label>
+    <select id="mode">
+      <option value="rgb" selected>Aerial photo (2023 summer, 2022 leaf-off)</option>
+      <option value="lc">Land cover</option>
+      <option value="relief">Ground relief (hillshade)</option>
+      <option value="hag">Height above ground</option>
+      <option value="leaf">Leaf type</option>
+      <option value="cond">Tree condition</option>
+      <option value="gr">Height growth 2011–2022</option>
+    </select>
+  </div>
+</header>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 370px;min-height:0}
+#view{position:relative;background:var(--view);min-height:0;overflow:hidden}
+#c{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;transform:translate(-50%,-120%);background:var(--pink);color:#fff;font-size:13px;font-weight:600;padding:2px 7px;border-radius:10px;white-space:nowrap;pointer-events:auto;cursor:pointer}
+.lab.iso{background:var(--sea);border:1px solid var(--sky);transform:translate(10px,-50%);font-weight:400}
+.lab.unit{background:color-mix(in srgb,var(--sea) 82%,transparent);border:1px solid var(--sky);font-weight:400;pointer-events:none}
+#loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--sea);color:#fff;padding:12px 18px;border-radius:10px;font-size:15px}
+#loading[hidden]{display:none}
+#tools{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;background:color-mix(in srgb,var(--paper) 88%,transparent);padding:6px 10px;border-radius:10px;font-size:14px;width:max-content;max-width:calc(100% - 24px)}
+#tools label{display:flex;gap:6px;align-items:center;min-height:36px}
+#tools input[type=range]{width:100px}
+#tools select{min-height:32px;border-radius:6px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+#tools button{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:0 10px;cursor:pointer}
+#dstat{font-size:13px;color:var(--muted)}
+#hint{position:absolute;right:12px;top:10px;font-size:13px;color:var(--muted);background:color-mix(in srgb,var(--paper) 80%,transparent);padding:4px 8px;border-radius:8px;max-width:calc(100% - 360px)}
+#readout{position:absolute;left:12px;top:10px;width:320px;font-size:13px;line-height:1.35;color:var(--ink);background:color-mix(in srgb,var(--paper) 90%,transparent);padding:5px 9px;border-radius:8px;pointer-events:none}
+#readout b{font-weight:600}
+@media (max-width:760px){#readout{display:none}#hint{max-width:calc(100% - 24px)}}
+#tools[hidden],#hint[hidden],#walkhud[hidden]{display:none}
+#tools button[aria-pressed=true]{background:var(--sky);color:var(--sea);border-color:var(--sky);font-weight:600}
+#wh-info{position:absolute;left:12px;top:10px;max-width:min(390px,calc(100% - 24px));background:color-mix(in srgb,var(--paper) 90%,transparent);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.4}
+#wh-dir{font-size:17px;font-weight:600}
+#wh-pos,.wh-help{color:var(--muted)}
+.wh-help{font-size:12px}
+#wh-gsv{display:inline-block;margin:4px 0;color:var(--ink);font-weight:600}
+#wh-map{position:absolute;right:12px;bottom:12px;width:170px;height:170px;border-radius:10px;border:2px solid #fff;box-shadow:0 1px 8px rgba(0,0,0,.35);cursor:crosshair;background:#3a4650}
+#wh-ctl{position:absolute;left:12px;bottom:12px;display:grid;gap:8px;justify-items:start}
+#wh-pad{display:grid;grid-template-columns:repeat(3,44px);gap:6px}
+#wh-ctl button{min-height:44px;min-width:44px;border-radius:8px;border:1px solid var(--line);background:color-mix(in srgb,var(--paper) 92%,transparent);color:var(--ink);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;font-size:16px}
+#wh-exit{padding:0 14px;font-weight:600}
+@media (max-width:600px){#wh-map{width:120px;height:120px}.wh-help{display:none}}
+aside{overflow-y:auto;border-left:1px solid var(--line);padding:16px;display:grid;gap:18px;align-content:start}
+aside h2{font-size:17px;font-weight:600;margin:0 0 6px}
+.big{font-size:30px;font-weight:300;line-height:1.1}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;text-align:right}
+.bar{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin:3px 0}
+.bar i{width:12px;height:12px;border-radius:3px}
+.bar .t{position:relative;height:18px;display:flex;align-items:center}
+.bar .t b{position:absolute;left:0;top:0;bottom:0;background:var(--line);border-radius:3px;z-index:0}
+.bar .t span{position:relative;z-index:1;padding-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list{max-height:290px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+.list button{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:8px 10px;min-height:44px;cursor:pointer;font-size:14px}
+.list button:hover{background:color-mix(in srgb,var(--sky) 18%,transparent)}
+.list b{color:var(--pink)}
+table.units{width:100%;border-collapse:collapse;font-size:13px}
+table.units th,table.units td{padding:4px 4px;border-bottom:1px solid var(--line);text-align:right}
+table.units th:first-child,table.units td:first-child{text-align:left}
+table.units th{color:var(--muted);font-weight:400}
+.goal{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px;margin:10px 0 4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.goal select,.goal input[type=number]{min-height:32px;border-radius:6px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit}
+.goal input[type=number]{width:5.2em;padding:0 6px}
+.goal button{min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:0 10px;cursor:pointer}
+#g-out{flex-basis:100%;font-size:14px}
+#card[hidden]{display:none}
+#card{border:2px solid var(--pink);border-radius:10px;padding:12px}
+#card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#card button{min-height:44px;border-radius:8px;border:0;background:var(--sea);color:#fff;padding:0 14px;cursor:pointer}
+#card button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.leg span{display:flex;gap:6px;align-items:center}.leg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.ramp{height:12px;border-radius:3px;margin:4px 0}
+.note{font-size:13px;color:var(--muted)}
+.credit{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+@media (max-width:900px){body{overflow:auto;grid-template-rows:auto auto}main{grid-template-columns:minmax(0,1fr);grid-template-rows:62vh auto}aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+<main>
+  <div id="view">
+    <canvas id="c" aria-label="3D point cloud of the selected Greenway site"></canvas>
+    <div id="labels"></div>
+    <div id="loading">Loading the site point cloud…</div>
+    <div id="hint">Drag to pan · right-drag (or Ctrl-drag) to rotate and tilt · scroll to zoom at the pointer · double-click to fly in · arrows pan, Q E rotate, R F tilt · click a tree</div>
+    <div id="readout" hidden aria-live="off"></div>
+    <div id="tools">
+      <label for="ps">Point size <input id="ps" type="range" min="0.15" max="1.6" step="0.05" value="0.55"></label>
+      <label for="ve">Vertical × <select id="ve"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+      <label for="hc">Show <select id="hc">
+        <option value="255">all heights</option><option value="50">below 10 m</option><option value="25">below 5 m</option>
+        <option value="10">below 2 m</option><option value="5">below 1 m</option><option value="2">ground only</option></select></label>
+      <label><input id="dt" type="checkbox" checked> Full detail on zoom</label>
+      <label><input id="edl" type="checkbox" checked> Edge shading</label>
+      <label><input id="hl" type="checkbox" checked> Tallest 25</label>
+      <label><input id="ol" type="checkbox" checked> Site outline</label>
+      <label><input id="pg" type="checkbox" checked> Photo ground up close</label>
+      <label><input id="fl" type="checkbox" checked> Leaf-on foliage (inferred)</label>
+      <label><input id="bm" type="checkbox" checked> Buildings</label>
+      <label><input id="pl" type="checkbox"> Planting space</label>
+      <button id="sv" type="button" aria-pressed="false">Street view</button>
+      <button id="reset" type="button">Reset view</button>
+      <span id="dstat" aria-live="polite"></span>
+    </div>
+    <div id="walkhud" hidden>
+      <div id="wh-info" aria-live="polite">
+        <div id="wh-dir">Street view</div>
+        <div id="wh-pos"></div>
+        <a id="wh-gsv" href="https://www.google.com/maps" target="_blank" rel="noopener">Open Google Street View here ↗</a>
+        <div class="wh-help">Drag to look around · scroll to zoom · click the ground to walk there · click a tree for its card · W A S D or arrow keys (Shift to hurry) · Esc to leave</div>
+      </div>
+      <canvas id="wh-map" aria-label="Minimap: 2023 aerial photo around you, north up. Click it to walk there."></canvas>
+      <div id="wh-ctl">
+        <button id="wh-exit" type="button">Leave street view</button>
+        <div id="wh-pad" role="group" aria-label="Walk">
+          <button type="button" data-k="turnL" aria-label="Turn left">◀</button>
+          <button type="button" data-k="fwd" aria-label="Walk forward">▲</button>
+          <button type="button" data-k="turnR" aria-label="Turn right">▶</button>
+          <button type="button" data-k="zout" aria-label="Zoom out">−</button>
+          <button type="button" data-k="back" aria-label="Walk back">▼</button>
+          <button type="button" data-k="zin" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside>
+    <section id="card" hidden aria-live="polite">
+      <h2 id="c-title">Tree</h2>
+      <div class="big" id="c-h"></div>
+      <dl class="kv" id="c-kv"></dl>
+      <div class="row"><button id="iso" type="button">Isolate this tree</button><button id="back" class="alt" type="button" hidden>Back to site</button><button id="gview" class="alt" type="button">See it from the ground</button><button id="copy" class="alt" type="button">Copy location</button></div>
+      <p class="note" id="c-note"></p>
+    </section>
+    <section>
+      <h2 id="s-title">Site</h2>
+      <p class="note" id="s-note"></p>
+      <dl class="kv" id="s-kv"></dl>
+    </section>
+    <section>
+      <h2>Parks and units</h2>
+      <div id="units"></div>
+    </section>
+    <section>
+      <h2>Planting and canopy goals</h2>
+      <div id="goals"></div>
+    </section>
+    <section>
+      <h2>Legend</h2>
+      <div id="legend"></div>
+    </section>
+    <section>
+      <h2>Tallest trees</h2>
+      <div class="list" id="tall"></div>
+      <p class="note">Height is the crown's highest point above the ground directly beneath it. * Ground drops more than 2 m beside the tree (a bank, wall or embankment), so it is ranked by its height above the higher ground. Elevation is the treetop's height above the NAVD88 datum, close to mean sea level.</p>
+    </section>
+    <section>
+      <h2>Land cover, 2022</h2>
+      <div id="lcbars"></div>
+    </section>
+    <details>
+      <summary>Sources and limits</summary>
+      <p class="note">Lidar: USGS 3DEP Rhode Island statewide QL1 (March 2022, leaf-off) for the model; USGS Northeast lidar (spring 2011, leaf-off) for change. Imagery: USDA NAIP 2012–2025 summer 4-band; RIGIS spring 2022 3-inch leaf-off photo (ground under trees). Buildings: RIGIS 2022 building footprints checked against the lidar. Site outlines: RIGIS 2026 conservation lands, 2020 land use (recreation), the RIDOT Greenway bike path and the 2024 SCORP recreation inventory; WRWC holds no parcels of its own here, so outlines are approximate.</p>
+      <p class="note">Trees are crowns ≥ 5 m found automatically, so touching crowns can merge or one crown can split. Leaf type comes from leaf-off crown structure; condition from summer NDVI relative to similar crowns; growth is the 2011→2022 treetop change after correcting for the sparse 2011 data. None of it is field-checked.</p>
+      <p class="note">From a distance the model shows a thinned copy of the cloud. Zoom in and every 2022 return loads in 64 m tiles; "Show" hides returns above a height so ground features under the canopy come through, and edge shading darkens depth breaks so walls, banks and foundations stand out. "Isolate" shows every return in the chosen crown.</p>
+      <p class="note">"Leaf-on foliage (inferred)" fills deciduous and mixed crowns and shrub thickets with synthetic points, because the March lidar caught bare branches. In each 0.5 m crown cell that is green in the 2023 summer photo, points are placed between the crown base and the measured canopy top, about 12 per m² of crown (6 in thickets), packed toward the top and the crown edges. Evergreen and dead crowns get none. These points are not measurements: they are kept in their own files and enter no height, cover or inventory figure, or GIS file.</p>
+      <p class="note">"Buildings" draws each building as a smoothed solid made from the 2022 lidar, so buildings read apart from the vegetation. The roof is the returns inside the building's outline, median-filtered and snapped to fitted roof planes, and the walls drop from it to the ground. The returns a building replaces are hidden while it shows; untick "Buildings" for the raw returns. Outlines come from the land cover (RIGIS 2022 footprints checked against the lidar, plus flat structures the lidar alone shows), so a mis-mapped footprint carries through. Chimneys, rooftop units and antennas are smoothed away. Click a building for its roof heights and size.</p>
+      <p class="note">Zoomed in, and in street view, an aerial photo is laid on the ground model under the points ("Photo ground up close"). Under trees it is the RIGIS April 2022 leaf-off photo, flown the spring of the lidar, so the forest floor shows through the bare branches. Where bare crowns are dense they tint it rust (red maple twigs and flowers, most likely). Under evergreen crowns the floor's colour is filled in from the nearest floor in view, so there it is an estimate, not a photo. In the open it is the 2023 summer photo.</p>
+      <p class="note">"Planting space" shows where a small, medium or large tree fits today: grass or thicket at least 3 m from buildings, 2 m from roads and existing crowns, 1–2 m from other paving and 0.5 m from water, outside the ball fields and play areas drawn from the 2023 photo. Size comes from the clear space to the nearest building, crown, field or play area (2.5, 4.5 or 7 m for crowns about 6, 10 or 15 m across when grown). Candidate sites are placed at edges of crowns and paving first, 12, 9 or 6 m apart by size. "Possible" canopy is the urban tree canopy measure: all vegetated land and all paving except roads, whatever its use. Underground utilities, overhead wires, soils and park plans are not mapped: every site needs a visit before planting.</p>
+      <p class="note">Navigation picks on height grids (the 1 m ground model plus a 1 m canopy and roof surface) rather than on the point cloud, so it stays quick with millions of points loaded.</p>
+      <p class="note">Street view walks the 2022 ground model (1 m) at eye height, 1.65 m, through the same lidar points. The model holds points only within about 10 m of each site outline, so the world ends there. The Google link opens Google's own photos at the same spot and heading where it has coverage; those are from other years than the 2022 lidar and seldom reach off-street paths.</p>
+    </details>
+    <p class="credit">AGIKS-Psi (Point-cloud Structure &amp; Inventory) · PPLT-AGIKS, Pocasset Pokanoket Land Trust, December 2026 · covering Greenway sites stewarded by the Woonasquatucket River Watershed Council. All rights reserved.</p>
+  </aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const SITES = [["manton_riverside","Manton–Riverside"],["donigian","Donigian"],["greystone","Westcott & Cricket"],["leo","Leo Bouchard"]];
+const LC = {1:["Water","#3f7fbf"],2:["Bare ground","#e6d49e"],3:["Paved / hard surface","#9a9ea3"],4:["Building","#6d5f7a"],5:["Grass / herbaceous","#d4e07a"],6:["Shrub / vine thicket","#94a83d"],7:["Deciduous tree","#3d8b3d"],8:["Evergreen tree","#1b5e4a"],9:["Dead / dying tree","#c0622d"],10:["Ground under woody cover","#7a6a55"]};
+const LEAF = {1:["Deciduous","#3d8b3d"],2:["Evergreen","#1b5e4a"],3:["Mixed / uncertain","#a3b86b"],4:["Unknown (few returns)","#9e9e9e"]};
+const COND = {1:["Healthy","#3d8b3d"],2:["Stressed / declining","#e0a526"],3:["Dead / dying","#c0622d"],4:["Not assessed","#9e9e9e"]};
+const rh = (T, i) => T.steep[i] && T.hmin && T.hmin[i] != null ? T.hmin[i] : T.h[i];
+const rhTxt = (T, i) => `${fmt(rh(T, i))} m${T.steep[i] ? "*" : ""}`;
+const STAT = {1:"Present in 2011",2:"Shorter canopy in 2011",3:"New since 2011",4:"2011 data too sparse"};
+// smoothed buildings: kind codes in the built files (1 roof, 2 wall), a neutral palette, and land-cover colours in that mode
+const BKIND = {1:["Roof","#ece6dc","#8a7d96"],2:["Wall","#cfc8be","#6d5f7a"]};
+const FT = 3.28084, TOPN = 25, HMAX = 30, LOWQ = 10;
+const LOAD_D = 120, SHOW_D = 170, MAX_TILES = 30, MAX_INFLIGHT = 3;
+const VIR = [[68,1,84],[72,35,116],[64,67,135],[52,94,141],[41,120,142],[32,144,140],[34,167,132],[68,190,112],[121,209,81],[189,222,38],[253,231,37]];
+const hex = h => [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const vir = t => { t = Math.max(0,Math.min(1,t))*10; const i = Math.min(9,Math.floor(t)), f = t-i, a = VIR[i], b = VIR[i+1]; return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, a[2]+(b[2]-a[2])*f]; };
+const NEG = [140,81,10], MID = [238,238,238], POS = [1,102,94], OTHER = [196,201,204];
+const divc = v => { if (v == null || Number.isNaN(v)) return [170,170,170]; const t = v < 0 ? Math.min(1,-v/2) : Math.min(1,v/4), e = v < 0 ? NEG : POS; return MID.map((m,i) => m+(e[i]-m)*t); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (v, d=1) => v == null || Number.isNaN(v) ? "—" : Number(v).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const $ = s => document.querySelector(s);
+const view = $("#view"), canvas = $("#c"), labelsEl = $("#labels"), loadEl = $("#loading"), dstat = $("#dstat");
+$("#sites").innerHTML = SITES.map(([k, n], i) => `<button id="b-${k}" type="button" aria-pressed="${i === 0}">${esc(n)}</button>`).join("");
+
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 8000);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.09; controls.maxPolarAngle = Math.PI*0.49; controls.screenSpacePanning = true;
+const world = new THREE.Group(); scene.add(world);
+const state = {site:SITES[0][0], mode:"rgb", ve:1, size:0.55, hl:true, ol:true, sel:null, iso:null, detail:true, edl:true, cut:255, pick:false, photo:true, fol:true, built:true, bsel:null, plant:false, psel:null};
+const walk = {on:false, xr:0, yr:0, yaw:0, pitch:0, fov:70, camY:null, glide:null, drag:null, keys:new Set(), hudT:0, mapDirty:true, saved:null};
+const HINT = "Drag to pan · right-drag (or Ctrl-drag) to rotate and tilt · scroll to zoom at the pointer · double-click to fly in · arrows pan, Q E rotate, R F tilt · click a tree";
+const cache = {};
+const detSize = () => Math.max(0.08, state.size*0.65*(state.cut <= 10 ? 1.4 : 1));
+const baseMat = new THREE.PointsMaterial({size:state.size, vertexColors:true, sizeAttenuation:true});
+const detMat = new THREE.PointsMaterial({size:detSize(), vertexColors:true, sizeAttenuation:true});
+const DPR = renderer.getPixelRatio(), minPxU = {value:2*DPR}, maxPxU = {value:56*DPR}, minPxB = {value:1}, maxPxB = {value:72*DPR};
+// round points with a size floor and ceiling, so close-up points read as discs rather than giant squares
+function roundPts(mat, minU, maxU){
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.minPx = minU; sh.uniforms.maxPx = maxU;
+    sh.vertexShader = "uniform float minPx;\nuniform float maxPx;\n" + sh.vertexShader.replace("#include <logdepthbuf_vertex>", "gl_PointSize = clamp(gl_PointSize, minPx, maxPx);\n#include <logdepthbuf_vertex>");
+    sh.fragmentShader = sh.fragmentShader.replace("void main() {", "void main() {\n  vec2 pcc = gl_PointCoord - vec2(0.5);\n  if (dot(pcc, pcc) > 0.25) discard;");
+  };
+}
+// measured returns can be hidden point by point (attribute bk) where a smoothed built product replaces them
+const hideU = {value:1};
+function roundPtsH(mat, minU, maxU){
+  mat.onBeforeCompile = shd => {
+    shd.uniforms.minPx = minU; shd.uniforms.maxPx = maxU; shd.uniforms.hideB = hideU;
+    shd.vertexShader = "uniform float minPx;\nuniform float maxPx;\nuniform float hideB;\nattribute float bk;\n" + shd.vertexShader.replace("#include <logdepthbuf_vertex>",
+      "gl_PointSize = clamp(gl_PointSize, minPx, maxPx);\nif (hideB > 0.5 && bk > 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); gl_PointSize = 0.0; }\n#include <logdepthbuf_vertex>");
+    shd.fragmentShader = shd.fragmentShader.replace("void main() {", "void main() {\n  vec2 pcc = gl_PointCoord - vec2(0.5);\n  if (dot(pcc, pcc) > 0.25) discard;");
+  };
+}
+roundPtsH(baseMat, minPxB, maxPxB); roundPtsH(detMat, minPxU, maxPxU);
+// smoothed buildings: roofs and walls as one mesh per site (colours baked per vertex, cut by height in the shader);
+// the file format also carries points on a 0.2 m voxel lattice (none in this build)
+const cutU = {value:1e9}, bMeshMat = new THREE.MeshBasicMaterial({vertexColors:true, side:THREE.DoubleSide});
+bMeshMat.onBeforeCompile = shd => {
+  shd.uniforms.uCut = cutU;
+  shd.vertexShader = "attribute float hqa;\nvarying float vHq;\n" + shd.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvHq = hqa;");
+  shd.fragmentShader = "uniform float uCut;\nvarying float vHq;\n" + shd.fragmentShader.replace("void main() {", "void main() {\n  if (vHq > uCut + 0.5) discard;");
+};
+const maxPxBu = {value:60*DPR}, builtMat = new THREE.PointsMaterial({size:0.3, vertexColors:true, sizeAttenuation:true});
+roundPts(builtMat, minPxU, maxPxBu);
+// inferred leaf-on foliage: a little larger than measured returns, so crowns read as leaf mass
+const maxPxF = {value:70*DPR}, folMat = new THREE.PointsMaterial({size:detSize()*1.35, vertexColors:true, sizeAttenuation:true});
+roundPts(folMat, minPxU, maxPxF);
+const outlineMat = new THREE.LineBasicMaterial({color:0xff5c8a});
+
+function resolveColor(v){ const p = document.createElement("i"); p.style.color = `var(${v})`; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; }
+function isDark(){ const m = resolveColor("--view").match(/\d+(\.\d+)?/g); if (!m) return false; const [r, g, b] = m.map(Number); return 0.2126*r + 0.7152*g + 0.0722*b < 110; }
+function skyTex(){
+  const cv = document.createElement("canvas"); cv.width = 4; cv.height = 256;
+  const c = cv.getContext("2d"), gr = c.createLinearGradient(0, 0, 0, 256), dk = isDark();
+  gr.addColorStop(0, dk ? "#07111b" : "#5fa8de"); gr.addColorStop(0.6, dk ? "#14283a" : "#b5daf1"); gr.addColorStop(1, dk ? "#26394a" : "#edf5f9");
+  c.fillStyle = gr; c.fillRect(0, 0, 4, 256); return new THREE.CanvasTexture(cv);
+}
+function setBg(){
+  const old = scene.background; if (old && old.isTexture) old.dispose();
+  scene.background = walk.on ? skyTex() : new THREE.Color(resolveColor("--view"));
+}
+setBg();
+if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", setBg);
+const themeObs = new MutationObserver(setBg); themeObs.observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
+
+// ---- eye-dome lighting: darkens pixels that sit behind a nearer neighbour, so depth breaks read as edges
+let edlOK = true;
+try { edlOK = renderer.capabilities.isWebGL2 || !!renderer.extensions.get("WEBGL_depth_texture"); } catch (e) { edlOK = false; }
+if (!edlOK) { state.edl = false; $("#edl").checked = false; $("#edl").disabled = true; }
+const edlMat = new THREE.ShaderMaterial({
+  uniforms:{tColor:{value:null}, tDepth:{value:null}, uRes:{value:new THREE.Vector2(1,1)}, uNear:{value:camera.near}, uFar:{value:camera.far}, uStrength:{value:0.25}, uRadius:{value:1.5}},
+  vertexShader:"varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+  fragmentShader:[
+    "uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 uRes; uniform float uNear; uniform float uFar; uniform float uStrength; uniform float uRadius;",
+    "varying vec2 vUv;",
+    "float ldep(float d){ float z = d*2.0-1.0; return log2((2.0*uNear*uFar)/(uFar+uNear-z*(uFar-uNear))); }",
+    "void main(){",
+    "  vec4 c = texture2D(tColor, vUv); float d = texture2D(tDepth, vUv).x;",
+    "  if (d >= 1.0) { gl_FragColor = c; return; }",
+    "  float l = ldep(d); vec2 px = uRadius/uRes; float s = 0.0;",
+    "  for (int i = 0; i < 8; i++) { float a = float(i)*0.7853982; float dn = texture2D(tDepth, vUv + vec2(cos(a), sin(a))*px).x; if (dn < 1.0) s += max(0.0, l - ldep(dn)); }",
+    "  gl_FragColor = vec4(c.rgb*exp(-s/8.0*300.0*uStrength), c.a);",
+    "}"].join("\n"),
+  depthTest:false, depthWrite:false});
+const edlScene = new THREE.Scene(), edlCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+edlScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), edlMat));
+let edlRT = null; const dbs = new THREE.Vector2();
+function edlTarget(){
+  renderer.getDrawingBufferSize(dbs); const w = Math.max(1, Math.floor(dbs.x)), h = Math.max(1, Math.floor(dbs.y));
+  if (edlRT && edlRT.width === w && edlRT.height === h) return edlRT;
+  if (edlRT) { edlRT.depthTexture.dispose(); edlRT.dispose(); }
+  const dt = new THREE.DepthTexture(w, h); dt.type = renderer.capabilities.isWebGL2 ? THREE.FloatType : THREE.UnsignedIntType;
+  edlRT = new THREE.WebGLRenderTarget(w, h, {minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter, depthBuffer:true, depthTexture:dt});
+  edlMat.uniforms.tColor.value = edlRT.texture; edlMat.uniforms.tDepth.value = dt; edlMat.uniforms.uRes.value.set(w, h);
+  return edlRT;
+}
+
+async function getBuf(url, label, expect){
+  const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status);
+  if (!label || !r.body || !r.body.getReader) return await r.arrayBuffer();
+  const total = +r.headers.get("Content-Length") || expect || 0;
+  const rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length;
+    loadEl.textContent = `${label}: ${(got/1e6).toFixed(1)}${total ? " of " + (total/1e6).toFixed(1) : ""} MB`; }
+  const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out.buffer;
+}
+async function getPng(url, label, nbytes, adler){
+  const raw = await getBuf(url, label, 0);
+  if (label) loadEl.textContent = `${label}: unpacking…`;
+  const bmp = await createImageBitmap(new Blob([raw], {type:"image/png"}), {premultiplyAlpha:"none", colorSpaceConversion:"none"});
+  const cv = document.createElement("canvas"); cv.width = bmp.width; cv.height = bmp.height;
+  const ctx = cv.getContext("2d", {willReadFrequently:true}); ctx.drawImage(bmp, 0, 0);
+  const px = ctx.getImageData(0, 0, bmp.width, bmp.height).data, out = new Uint8Array(nbytes);
+  for (let i = 0, o = 0; o < nbytes; i += 4) { out[o++] = px[i]; if (o < nbytes) out[o++] = px[i+1]; if (o < nbytes) out[o++] = px[i+2]; }
+  if (adler != null) { let a = 1, b = 0; for (let k = 0; k < nbytes; k++) { a += out[k]; if (a >= 65521) a -= 65521; b += a; if (b >= 65521) b -= 65521; }
+    if ((((b << 16) | a) >>> 0) !== adler) console.error("Data check failed for " + url); }
+  return out.buffer;
+}
+async function imgData(url){
+  const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status);
+  const bmp = await createImageBitmap(await r.blob(), {colorSpaceConversion:"none"});
+  const cv = document.createElement("canvas"); cv.width = bmp.width; cv.height = bmp.height;
+  const ctx = cv.getContext("2d", {willReadFrequently:true}); ctx.drawImage(bmp, 0, 0);
+  return ctx.getImageData(0, 0, bmp.width, bmp.height);
+}
+// the summer photo (NAIP) colours the canopy; the ground photo (leaf-off under the canopy, summer elsewhere) colours the ground and what stands below the crowns
+function loadNaip(d){
+  if (!d.naipP) d.naipP = (async () => {
+    const m = d.meta.naip, gr = d.meta.ground_rgb;
+    const [a, b, c] = await Promise.all([imgData(m.file), imgData(d.meta.relief.file), gr ? imgData(gr.file).catch(err => { console.error(err); return null; }) : null]);
+    const rel = new Uint8Array(b.width*b.height); for (let i = 0; i < rel.length; i++) rel[i] = b.data[4*i];
+    return {w:a.width, h:a.height, data:a.data, low:c && c.width === a.width && c.height === a.height ? c.data : null, rel, ox:m.ox, oy:m.oy, s:(d.meta.q || 0.02)/0.5};
+  })();
+  return d.naipP;
+}
+function cellOf(N, xq, yq){ let c = Math.floor(xq*N.s + N.ox), r = Math.floor(N.oy - yq*N.s);
+  c = c < 0 ? 0 : c >= N.w ? N.w-1 : c; r = r < 0 ? 0 : r >= N.h ? N.h-1 : r; return r*N.w + c; }
+function baseRelief(d){
+  if (d.rel || d.relP) return;
+  d.relP = loadNaip(d).then(N => { const rel = new Uint8Array(d.n); for (let i = 0; i < d.n; i++) rel[i] = N.rel[cellOf(N, d.xq[i], d.yq[i])]; d.rel = rel; if (cache[state.site] === d) recolor(); })
+    .catch(err => console.error(err));
+}
+function baseLow(d){
+  if (d.rgbL || d.lowP) return;
+  d.lowP = loadNaip(d).then(N => { if (!N.low) return; const L = N.low, out = new Uint8Array(3*d.n);
+    for (let i = 0; i < d.n; i++) { const k = 4*cellOf(N, d.xq[i], d.yq[i]); out[3*i] = L[k]; out[3*i+1] = L[k+1]; out[3*i+2] = L[k+2]; }
+    d.rgbL = out; if (cache[state.site] === d && state.mode === "rgb") recolor(); }).catch(err => console.error(err));
+}
+
+async function loadSite(key){
+  if (cache[key]) return cache[key];
+  const name = SITES.find(s => s[0] === key)[1];
+  loadEl.hidden = false; loadEl.textContent = `Loading ${name}…`;
+  const meta = await (await fetch(`data/${key}_meta.json`)).json();
+  const T = await (await fetch(meta.trees)).json();
+  const n = meta.n, buf = await getPng(meta.base, `${name} points`, meta.base_bytes, meta.base_adler);
+  const xq = new Uint16Array(buf,0,n), yq = new Uint16Array(buf,2*n,n), zq = new Uint16Array(buf,4*n,n), tq = new Uint16Array(buf,6*n,n);
+  const lq = new Uint8Array(buf,8*n,n), hq = new Uint8Array(buf,9*n,n), R = new Uint8Array(buf,10*n,n), G = new Uint8Array(buf,11*n,n), B = new Uint8Array(buf,12*n,n);
+  const cx = meta.w/2, cy = meta.d/2, zb = meta.zbase, Q = meta.q || 0.02, pos = new Float32Array(3*n), col = new Uint8Array(3*n);
+  for (let i = 0; i < n; i++) { pos[3*i] = xq[i]*Q - cx; pos[3*i+1] = zq[i]*0.01 - 5 - zb; pos[3*i+2] = -(yq[i]*Q - cy); }
+  const grp = new THREE.Group(), baseGrp = new THREE.Group(), detGrp = new THREE.Group(), olGrp = new THREE.Group(); grp.add(baseGrp); grp.add(detGrp); grp.add(olGrp);
+  for (const ring of meta.outline) {
+    const pts = ring.map(p => new THREE.Vector3(p[0] - cx, p[2] - zb + 0.4, -(p[1] - cy)));
+    olGrp.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), outlineMat));
+  }
+  const btiles = new Map();
+  for (const [ix, iy, s, c] of meta.base_tiles) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos.subarray(3*s, 3*(s+c)), 3));
+    g.setAttribute("color", new THREE.BufferAttribute(col.subarray(3*s, 3*(s+c)), 3, true));
+    g.computeBoundingSphere();
+    const o = new THREE.Points(g, baseMat); o.userData.start = s; baseGrp.add(o);
+    btiles.set(ix + "_" + iy, {obj:o, start:s, count:c, hq:hq.subarray(s, s+c)});
+  }
+  const S = meta.tiles.S, tiles = new Map(), ftiles = new Map();
+  for (const [fx, fy, fn, fb, fa] of (meta.foliage ? meta.foliage.list : [])) ftiles.set(fx + "_" + fy, {n:fn, bytes:fb, adler:fa});
+  for (const [ix, iy, tn, bytes, adler, zmin, zmax] of meta.tiles.list) {
+    const key2 = ix + "_" + iy;
+    tiles.set(key2, {key:key2, ix, iy, n:tn, bytes, adler, zmin:zmin - zb, zmax:zmax - zb, bx0:ix*S - cx, bx1:(ix+1)*S - cx, bz0:cy - (iy+1)*S, bz1:cy - iy*S, st:"none", dist:1e9, promise:null});
+  }
+  let maxId = 0; for (const id of T.id) if (id > maxId) maxId = id;
+  const leafA = new Uint8Array(maxId+1), condA = new Uint8Array(maxId+1), rankA = new Uint32Array(maxId+1), grA = new Float32Array(maxId+1).fill(NaN), topF = new Uint8Array(maxId+1), idx = new Map();
+  const lowQ = new Uint8Array(maxId+1).fill(LOWQ);   // per tree: the height (0.2 m steps) below which its returns take the ground photo (crown base, at least 2 m)
+  T.id.forEach((id,i) => { idx.set(id,i); leafA[id] = T.leaf[i]; condA[id] = T.cond[i]; rankA[id] = T.rank[i]; if (T.gr[i] != null) grA[id] = T.gr[i]; if (T.rank[i] <= TOPN) topF[id] = 1;
+    if (T.cbh && T.cbh[i] != null) lowQ[id] = Math.max(LOWQ, Math.min(255, Math.round(T.cbh[i]/0.2))); });
+  const d = {key, name, meta, T, idx, n, xq, yq, tq, lq, hq, R, G, B, rel:null, rgbL:null, col, cx, cy, zb, Q, grp, baseGrp, detGrp, olGrp, btiles, tiles, ftiles, leafA, condA, rankA, grA, topF, lowQ, labels:[], ulabels:[], naipP:null};
+  const top = T.rank.map((r,i) => [r,i]).filter(a => a[0] <= TOPN).sort((a,b) => a[0]-b[0]).map(a => a[1]);
+  d.top = top;
+  d.labels = top.map(i => { const el = document.createElement("div"); el.className = "lab"; el.textContent = `#${T.rank[i]} ${rhTxt(T, i)}`; el.addEventListener("click", () => select(T.id[i], true)); return el; });
+  d.ulabels = meta.units.filter(u => u.lx != null).map(u => { const el = document.createElement("div"); el.className = "lab unit"; el.textContent = u.name; return {el, x:u.lx - cx, y:u.lz - zb + 6, z:-(u.ly - cy)}; });
+  d.bkB = null; d.bm = null; d.bv = null; d.builtP = null; d.bGrp = new THREE.Group(); grp.add(d.bGrp); d.bGrp.visible = state.built;
+  cache[key] = d; return d;
+}
+// ---- smoothed buildings and infrastructure (one file per site): mesh, voxel points, and masks of the measured returns they replace
+function parseBuilt(d, buf, n, off){
+  const xq = new Uint16Array(buf, off, n), yq = new Uint16Array(buf, off + 2*n, n), zq = new Uint16Array(buf, off + 4*n, n), bid = new Uint16Array(buf, off + 6*n, n);
+  const kind = new Uint8Array(buf, off + 8*n, n), sh = new Uint8Array(buf, off + 9*n, n), hq = new Uint8Array(buf, off + 10*n, n), pos = new Float32Array(3*n), col = new Uint8Array(3*n);
+  for (let i = 0; i < n; i++) { pos[3*i] = xq[i]*d.Q - d.cx; pos[3*i+1] = zq[i]*0.01 - 5 - d.zb; pos[3*i+2] = -(yq[i]*d.Q - d.cy); }
+  return {n, kind, sh, hq, bid, pos, col};
+}
+function unbits(buf, off, n){ const hb = new Uint8Array(buf, off, Math.ceil(n/8)), out = new Uint8Array(n); for (let i = 0; i < n; i++) out[i] = (hb[i >> 3] >> (i & 7)) & 1; return out; }
+function applyHide(d, t){ if (!d.bBuf || !d.tHide || !d.tHide.has(t.key) || !t.obj) return; t.bk = unbits(d.bBuf, d.tHide.get(t.key), t.n); t.obj.geometry.setAttribute("bk", new THREE.BufferAttribute(t.bk, 1)); }
+function loadBuiltAll(d){
+  if (!d.meta.built || d.builtP) return d.builtP;
+  d.builtP = (async () => {
+    const B = d.meta.built, buf = await getPng(B.file, null, B.bytes, B.adler);
+    const V = parseBuilt(d, buf, B.nv, 0), idx = new Uint32Array(buf, B.off_i, 3*B.nt), P = parseBuilt(d, buf, B.np, B.off_p);
+    d.bkB = unbits(buf, B.off_hb, d.n);
+    for (const bt of d.btiles.values()) bt.obj.geometry.setAttribute("bk", new THREE.BufferAttribute(d.bkB.subarray(bt.start, bt.start + bt.count), 1));
+    let o = B.off_ht; d.tHide = new Map(); for (const [ix, iy, tn] of d.meta.tiles.list) { d.tHide.set(ix + "_" + iy, o); o += Math.ceil(tn/8); }
+    d.bBuf = buf;
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(V.pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(V.col, 3, true));
+    g.setAttribute("hqa", new THREE.BufferAttribute(V.hq, 1)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
+    V.obj = new THREE.Mesh(g, bMeshMat); V.obj.userData.bm = true; d.bGrp.add(V.obj); d.bm = V;
+    if (B.np) { const gp = new THREE.BufferGeometry(); gp.setAttribute("position", new THREE.BufferAttribute(P.pos, 3)); gp.setAttribute("color", new THREE.BufferAttribute(P.col, 3, true)); gp.computeBoundingSphere();
+      P.obj = new THREE.Points(gp, builtMat); P.obj.userData.bv = true; d.bGrp.add(P.obj); cutObj(P.obj, P.hq); }
+    d.bv = P;
+    for (const t of d.tiles.values()) if (t.st === "ready") applyHide(d, t);
+    prepColors(d); recolorBuilt(d); lodT = 0;
+  })().catch(err => { console.error(err); d.builtP = null; });
+  return d.builtP;
+}
+function hiddenHit(d, h){
+  if (!hideU.value) return false; const ud = h.object.userData;
+  if (ud.bm || ud.bv || ud.fol) return false;
+  if (ud.start != null) return !!(d.bkB && d.bkB[ud.start + h.index]);
+  const tile = d.tiles.get(ud.key); return !!(tile && tile.bk && tile.bk[h.index]);
+}
+function meshHit(d, maxD){
+  if (!d.bm || !d.bGrp.visible || state.iso) return null;
+  const h = ray.intersectObject(d.bm.obj, false).find(x => d.bm.hq[x.face.a] <= cutU.value + 0.5 || d.bm.hq[x.face.b] <= cutU.value + 0.5);
+  return h && (!maxD || h.distance <= maxD) ? h : null;
+}
+
+// ---- colours
+function prepColors(d){
+  if (!d.lcT) { d.lcT = new Uint8Array(33); for (let k = 0; k <= 10; k++) d.lcT.set(LC[k] ? hex(LC[k][1]) : OTHER, 3*k); }
+  if (!d.hagT) { d.hagT = new Uint8Array(768); for (let k = 0; k < 256; k++) d.hagT.set(vir(k*0.2/HMAX).map(Math.round), 3*k); }
+  const m = d.leafA.length, mode = state.mode; if (!d.treeC) d.treeC = new Uint8Array(3*m);
+  if (mode === "leaf" || mode === "cond" || mode === "gr") {
+    const lf = {}, cd = {}; for (const k in LEAF) lf[k] = hex(LEAF[k][1]); for (const k in COND) cd[k] = hex(COND[k][1]);
+    for (let id = 0; id < m; id++) { const c = mode === "leaf" ? (lf[d.leafA[id]] || OTHER) : mode === "cond" ? (cd[d.condA[id]] || OTHER) : divc(d.grA[id]);
+      d.treeC[3*id] = c[0]; d.treeC[3*id+1] = c[1]; d.treeC[3*id+2] = c[2]; }
+  }
+}
+function paint(d, A, col){
+  const n = A.n, tq = A.tq, lq = A.lq, hq = A.hq, R = A.R, G = A.G, B = A.B, rgb = A.rgb || null, rel = A.rel || null, sh = A.sh || null, low = A.rgbL || null, lowQ = d.lowQ;
+  const mode = state.mode, MC = mode === "lc" ? 0 : mode === "rgb" ? 1 : mode === "hag" ? 2 : mode === "relief" ? 4 : 3;
+  const sel = state.sel == null ? -1 : state.sel, hl = state.hl, lcT = d.lcT, hagT = d.hagT, tc = d.treeC, topF = d.topF, m = topF.length;
+  for (let i = 0; i < n; i++) {
+    const t = tq[i] < m ? tq[i] : 0, l = lq[i]; let r, g, b, k;
+    if (MC === 0) { k = 3*(l <= 10 ? l : 0); r = lcT[k]; g = lcT[k+1]; b = lcT[k+2]; }
+    else if (MC === 1) { k = 3*i; if (low && hq[i] <= (t ? lowQ[t] : LOWQ)) { r = low[k]; g = low[k+1]; b = low[k+2]; }
+      else if (rgb) { r = rgb[k]; g = rgb[k+1]; b = rgb[k+2]; } else { r = R[i]; g = G[i]; b = B[i]; } }
+    else if (MC === 2) { if (l === 1) { r = 63; g = 127; b = 191; } else { k = 3*hq[i]; r = hagT[k]; g = hagT[k+1]; b = hagT[k+2]; } }
+    else if (MC === 4) { if (l === 1) { r = 63; g = 127; b = 191; } else if (l === 4 && hq[i] > 5) { r = 120; g = 108; b = 132; } else if (hq[i] > 5) { r = 132; g = 156; b = 120; } else { const v = rel ? rel[i] : 205; r = v*0.93 + 12; g = v*0.9 + 12; b = v*0.83 + 14; } }
+    else if (t) { k = 3*t; r = tc[k]; g = tc[k+1]; b = tc[k+2]; }
+    else if (l === 1) { r = 63; g = 127; b = 191; } else if (l === 4) { r = 160; g = 154; b = 168; } else { r = 196; g = 201; b = 204; }
+    if (t) { if (t === sel) { r = 255; g = 225; b = 77; } else if (hl && topF[t]) { r = r*0.35 + 165.75; g = g*0.35 + 59.8; b = b*0.35 + 89.7; } }
+    if (sh) { const f = 0.55 + 0.45*sh[i]/255; r *= f; g *= f; b *= f; }
+    k = 3*i; col[k] = r; col[k+1] = g; col[k+2] = b;
+  }
+}
+let BPAL = null;
+function paintBuilt(d, A, col){
+  if (!BPAL) { BPAL = {rgb:new Uint8Array(24), lc:new Uint8Array(24)}; for (const k in BKIND) { BPAL.rgb.set(hex(BKIND[k][1]), 3*k); BPAL.lc.set(hex(BKIND[k][2]), 3*k); } }
+  const n = A.n, K = A.kind, sh = A.sh, hq = A.hq, id = A.bid, hagT = d.hagT, P = state.mode === "lc" ? BPAL.lc : BPAL.rgb, H = state.mode === "hag", bs = state.bsel == null ? -1 : state.bsel;
+  for (let i = 0; i < n; i++) {
+    let r, g, b, k;
+    if (H) { k = 3*hq[i]; r = hagT[k]; g = hagT[k+1]; b = hagT[k+2]; } else { k = 3*(K[i] === 2 ? 2 : 1); r = P[k]; g = P[k+1]; b = P[k+2]; }
+    const f = sh[i]/255; r *= f; g *= f; b *= f;
+    if (id[i] && id[i] === bs) { r = r*0.4 + 153; g = g*0.4 + 135; b = b*0.4 + 46; }
+    k = 3*i; col[k] = r; col[k+1] = g; col[k+2] = b;
+  }
+}
+function recolorBuilt(d){
+  for (const A of [d.bm, d.bv]) if (A && A.obj) { paintBuilt(d, A, A.col); A.obj.geometry.attributes.color.needsUpdate = true; }
+}
+function recolor(){
+  const d = cache[state.site]; if (!d) return;
+  prepColors(d);
+  if (state.mode === "relief") baseRelief(d);
+  if (state.mode === "rgb") baseLow(d);
+  paint(d, d, d.col);
+  for (const bt of d.btiles.values()) bt.obj.geometry.attributes.color.needsUpdate = true;
+  for (const t of d.tiles.values()) if (t.st === "ready") { paint(d, t, t.col); t.obj.geometry.attributes.color.needsUpdate = true;
+    if (t.fol) { paint(d, t.fol, t.fol.col); t.fol.obj.geometry.attributes.color.needsUpdate = true; } }
+  recolorBuilt(d);
+  legend();
+}
+
+// ---- height filter: every tile is sorted by height above ground, so a draw range hides what is above the cut
+function upper(a, v){ let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= v) lo = m + 1; else hi = m; } return lo; }
+function cutObj(obj, hq){ obj.geometry.setDrawRange(0, state.cut >= 255 ? hq.length : upper(hq, state.cut)); }
+function applyCut(d){ detMat.size = detSize(); for (const bt of d.btiles.values()) cutObj(bt.obj, bt.hq);
+  cutU.value = state.cut >= 255 ? 1e9 : state.cut; if (d.bv && d.bv.obj) cutObj(d.bv.obj, d.bv.hq);
+  for (const t of d.tiles.values()) if (t.st === "ready") { cutObj(t.obj, t.hq); if (t.fol) cutObj(t.fol.obj, t.fol.hq); } }
+
+// ---- full-detail tiles, loaded near the camera and dropped when far or over budget
+let inflight = 0, lodT = 0;
+function ensureTile(d, t){ if (!t.promise) { t.st = "loading"; t.gen = (t.gen || 0) + 1; t.promise = loadTile(d, t, t.gen); } return t.promise; }
+async function loadTile(d, t, gen){
+  inflight++;
+  try {
+    const [buf, N] = await Promise.all([getPng(d.meta.tiles.dir + t.key + ".png", null, t.bytes, t.adler), loadNaip(d)]);
+    if (t.st !== "loading" || t.gen !== gen) return;
+    const n = t.n, xq = new Uint16Array(buf, 0, n), yq = new Uint16Array(buf, 2*n, n), zq = new Uint16Array(buf, 4*n, n);
+    const tq = new Uint16Array(buf, 6*n, n), lq = new Uint8Array(buf, 8*n, n), hq = new Uint8Array(buf, 9*n, n);
+    const pos = new Float32Array(3*n), rgb = new Uint8Array(3*n), rel = new Uint8Array(n), col = new Uint8Array(3*n), L = N.low, rgbL = L ? new Uint8Array(3*n) : null;
+    const cx = d.cx, cy = d.cy, zb = d.zb, Q = d.Q, px = N.data, NR = N.rel;
+    for (let i = 0; i < n; i++) {
+      pos[3*i] = xq[i]*Q - cx; pos[3*i+1] = zq[i]*0.01 - 5 - zb; pos[3*i+2] = -(yq[i]*Q - cy);
+      const j = cellOf(N, xq[i], yq[i]), k = 4*j; rgb[3*i] = px[k]; rgb[3*i+1] = px[k+1]; rgb[3*i+2] = px[k+2]; rel[i] = NR[j];
+      if (L) { rgbL[3*i] = L[k]; rgbL[3*i+1] = L[k+1]; rgbL[3*i+2] = L[k+2]; }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3, true)); g.computeBoundingSphere();
+    const o = new THREE.Points(g, detMat); o.userData.key = t.key; o.visible = false;
+    Object.assign(t, {obj:o, tq, lq, hq, rgb, rgbL, rel, col, pos, st:"ready"});
+    prepColors(d); paint(d, t, col); cutObj(o, hq); d.detGrp.add(o);
+    if (state.fol) loadFol(d, t);
+    applyHide(d, t);
+    lodT = 0;
+  } catch (e) { console.error(e); if (t.gen === gen) t.st = "error"; }
+  finally { inflight--; }
+}
+function dropTile(d, t){
+  t.gen = (t.gen || 0) + 1;
+  if (t.st === "loading") { t.st = "none"; t.promise = null; return; }
+  if (t.st !== "ready") return;
+  d.detGrp.remove(t.obj); t.obj.geometry.dispose(); const bt = d.btiles.get(t.key); if (bt) bt.obj.visible = true;
+  if (t.fol) { d.detGrp.remove(t.fol.obj); t.fol.obj.geometry.dispose(); }
+  Object.assign(t, {st:"none", obj:null, tq:null, lq:null, hq:null, rgb:null, rgbL:null, rel:null, col:null, pos:null, promise:null, fol:null, folP:null, bk:null});
+}
+// inferred leaf-on foliage for a tile that is already loaded (kept in its own files, drawn as its own layer)
+function loadFol(d, t){
+  if (t.folP || !d.ftiles.has(t.key)) return; const f = d.ftiles.get(t.key), gen = t.gen;
+  t.folP = (async () => {
+    const [buf, N] = await Promise.all([getPng(d.meta.foliage.dir + t.key + ".png", null, f.bytes, f.adler), loadNaip(d)]);
+    if (t.st !== "ready" || t.gen !== gen || cache[state.site] !== d) return;
+    const n = f.n, xq = new Uint16Array(buf, 0, n), yq = new Uint16Array(buf, 2*n, n), zq = new Uint16Array(buf, 4*n, n), tq = new Uint16Array(buf, 6*n, n);
+    const lq = new Uint8Array(buf, 8*n, n), hq = new Uint8Array(buf, 9*n, n), sh = new Uint8Array(buf, 10*n, n);
+    const pos = new Float32Array(3*n), rgb = new Uint8Array(3*n), rel = new Uint8Array(n), col = new Uint8Array(3*n), px = N.data, NR = N.rel;
+    for (let i = 0; i < n; i++) {
+      pos[3*i] = xq[i]*d.Q - d.cx; pos[3*i+1] = zq[i]*0.01 - 5 - d.zb; pos[3*i+2] = -(yq[i]*d.Q - d.cy);
+      const j = cellOf(N, xq[i], yq[i]), k = 4*j; rgb[3*i] = px[k]; rgb[3*i+1] = px[k+1]; rgb[3*i+2] = px[k+2]; rel[i] = NR[j];
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3, true)); g.computeBoundingSphere();
+    const o = new THREE.Points(g, folMat); o.userData = {key:t.key, fol:true}; o.visible = t.obj.visible && state.fol;
+    t.fol = {obj:o, n, tq, lq, hq, sh, rgb, rel, col, pos};
+    prepColors(d); paint(d, t.fol, col); cutObj(o, hq); d.detGrp.add(o); lodT = 0;
+  })().catch(err => { console.error(err); t.folP = null; });
+}
+const frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), bx = new THREE.Box3();
+function updateLOD(now){
+  const d = cache[state.site]; if (!d) return;
+  const allow = state.detail && !state.iso;
+  camera.updateMatrixWorld(); pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pm);
+  const want = []; let ready = 0, pts = 0, loading = 0, fpts = 0;
+  d.bGrp.visible = state.built;
+  for (const t of d.tiles.values()) {
+    bx.min.set(t.bx0, t.zmin*state.ve, t.bz0); bx.max.set(t.bx1, t.zmax*state.ve, t.bz1);
+    t.dist = bx.distanceToPoint(camera.position);
+    if (allow && t.dist < LOAD_D && t.st === "none" && frustum.intersectsBox(bx)) want.push(t);
+    if (t.st === "ready") { const on = allow && t.dist < SHOW_D; t.obj.visible = on; const bt = d.btiles.get(t.key); if (bt) bt.obj.visible = !on; if (on) { ready++; pts += t.n; }
+      if (t.fol) { t.fol.obj.visible = on && state.fol; if (on && state.fol) fpts += t.fol.n; } else if (on && state.fol) loadFol(d, t); }
+    else if (t.st === "loading") loading++;
+  }
+  want.sort((a, b) => a.dist - b.dist);
+  for (const t of want) { if (inflight >= MAX_INFLIGHT) break; ensureTile(d, t); loading++; }
+  const rs = []; for (const t of d.tiles.values()) if (t.st === "ready") rs.push(t);
+  if (rs.length > MAX_TILES) { rs.sort((a, b) => b.dist - a.dist); for (let k = 0; k < rs.length - MAX_TILES; k++) dropTile(d, rs[k]); }
+  dstat.textContent = !state.detail || state.iso ? "" : (ready || loading) ? `Full detail: ${ready} tile${ready === 1 ? "" : "s"}, ${(pts/1e6).toFixed(1)}M points${fpts ? ` + ${(fpts/1e6).toFixed(1)}M inferred foliage` : ""}${loading ? " · loading…" : ""}` : "Zoom in for full detail";
+}
+
+function legend(){
+  const m = state.mode, sw = (c, t) => `<span><i style="background:${c}"></i>${esc(t)}</span>`, d = cache[state.site];
+  let h = "";
+  if (m === "lc") h = `<div class="leg">${Object.values(LC).map(v => sw(v[1], v[0])).join("")}</div>`;
+  else if (m === "relief") h = `<div class="ramp" style="background:linear-gradient(90deg,rgb(40,39,39),rgb(249,242,226))"></div><div class="leg">${sw("rgb(132,156,120)","Vegetation more than 1 m above ground")}${sw("rgb(120,108,132)","Buildings")}${sw("#3f7fbf","Water")}</div><p class="note">Hillshade of the 2022 ground surface (0.5 m, light from the north-west, relief doubled) on every return within 1 m of the ground. Banks, walls, foundations, paths and old mill works stand out; set Show to "ground only" to strip the canopy.</p>`;
+  else if (m === "rgb") h = d && d.meta.ground_rgb
+    ? `<p class="note">Crowns: true-colour NAIP imagery from ${esc(d.meta.naip.date)}. Ground and everything below the crowns: the April 2022 leaf-off aerial photo where trees stand, so the forest floor shows through the bare branches; under evergreens, which hide the floor in April too, its colour is filled in from the nearest floor in view. In the open, the 2023 photo laid on the ground.</p>`
+    : `<p class="note">True-colour NAIP imagery from ${esc(d ? d.meta.naip.date : "2023")}, draped on every return at its location (canopy colours sit on the understory too).</p>`;
+  else if (m === "hag") h = `<div class="ramp" style="background:linear-gradient(90deg,${VIR.map(c => `rgb(${c})`).join(",")})"></div><div class="leg"><span>0 m</span><span style="margin-left:auto">${HMAX} m above ground</span></div>`;
+  else if (m === "leaf") h = `<div class="leg">${Object.values(LEAF).map(v => sw(v[1], v[0])).join("")}${sw("rgb(196,201,204)","Not in a tree crown")}${sw("rgb(160,154,168)","Building")}</div>`;
+  else if (m === "cond") h = `<div class="leg">${Object.values(COND).map(v => sw(v[1], v[0])).join("")}${sw("rgb(196,201,204)","Not in a tree crown")}${sw("rgb(160,154,168)","Building")}</div><p class="note">Not assessed: crowns under 10 m², or crowns that read low in every summer photo (paving, water or shade under the crown) rather than declining.</p>`;
+  else h = `<div class="ramp" style="background:linear-gradient(90deg,rgb(${NEG}),rgb(${MID}),rgb(${POS}))"></div><div class="leg"><span>−2 m</span><span style="margin:0 auto">0</span><span>+4 m (2011→2022)</span></div><p class="note">Grey crowns: 2011 data too sparse at the treetop.</p>`;
+  if (state.hl) h += `<div class="leg" style="margin-top:6px">${sw("#ff5c8a","Tallest 25 trees")}${sw("#ffe14d","Selected tree")}</div>`;
+  if (state.ol) h += `<div class="leg" style="margin-top:6px"><span><i style="background:transparent;border:2px solid #ff5c8a"></i>Site outline</span></div>`;
+  if (state.fol) h += `<p class="note">Leaf-on foliage in deciduous crowns and shrub thickets is inferred, not measured: placed from each crown's 2022 lidar shape where the 2023 summer photo is green, and shaded darker toward the crown's interior. It loads with full detail and feeds none of the numbers here.</p>`;
+  if (state.built) h += builtLegend();
+  if (state.plant) h += plantLegend();
+  $("#legend").innerHTML = h;
+}
+function plantLegend(){
+  const sw = (c, t, o) => `<span><i style="background:rgba(${c.join(",")},${o || 0.85})"></i>${esc(t)}</span>`;
+  return `<div class="leg" style="margin-top:6px">${sw(PCOL[3], "Room for a large tree (crown ~15 m)")}${sw(PCOL[2], "medium (~10 m)")}${sw(PCOL[1], "small (~6 m)")}${sw([70,190,250], "Ball field or play area (drawn from the photo)", 0.6)}${sw([47,191,113], "Sites the canopy goal picks", 0.6)}</div>
+    <p class="note">Dots mark candidate planting sites, circles their crowns when grown; paler fill is open lawn or meadow more than 6 m from crowns and paving. Click a dot for its details. Trunks stay 3 m from buildings, 2 m from roads and existing crowns, 1–2 m from other paving (more for bigger trees), outside fields and play areas.</p>`;
+}
+function builtLegend(){
+  if (state.mode === "hag") return `<p class="note">Buildings are smoothed solids from the 2022 lidar, coloured by height like the rest; click one for its roof heights.</p>`;
+  const lc = state.mode === "lc";
+  return `<div class="leg" style="margin-top:6px"><span><i style="background:${lc ? BKIND[2][2] : BKIND[1][1]};border:1px solid #8f897f"></i>Building, smoothed from the 2022 lidar (click one for its roof heights)</span></div>`;
+}
+
+function summary(){
+  const d = cache[state.site], M = d.meta, c = M.change;
+  $("#s-title").textContent = M.site;
+  $("#s-note").textContent = M.note || "";
+  const rows = [["Site area", `${fmt(M.site_ha,2)} ha (${fmt(M.site_ha*2.47105,1)} acres)`],
+    ["Land (water excluded)", `${fmt(M.land_total_ha,2)} ha`],
+    ["Trees ≥ 5 m (2022)", fmt(M.n_trees,0)],
+    ["Tree canopy ≥ 5 m (2022)", `${fmt(M.canopy5_pct,0)}% of land`],
+    ["Woody cover ≥ 2 m", `${fmt(c.cover_ge2m_2011_pct,0)}% (2011) → ${fmt(c.cover_ge2m_2022_pct,0)}% (2022)`],
+    ["Canopy lost / gained", `${fmt(c.loss_ha,2)} / ${fmt(c.gain_ha,2)} ha`],
+    ["Crowns ≥ 5 m gone since 2011", fmt(c.lost_crowns_since_2011,0)],
+    ["Lidar returns (2022)", `${fmt(M.tiles.n_total/1e6,1)} million`]];
+  $("#s-kv").innerHTML = rows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("");
+  $("#units").innerHTML = `<table class="units"><thead><tr><th>Unit</th><th>ha</th><th>Trees</th><th>Canopy ≥5 m</th><th>Built</th></tr></thead><tbody>${M.units.map(u => `<tr><td>${esc(u.name)}</td><td>${fmt(u.ha,2)}</td><td>${fmt(u.trees,0)}</td><td>${fmt(u.canopy5_pct,0)}%</td><td>${fmt(u.built_pct,0)}%</td></tr>`).join("")}</tbody></table><p class="note">Built = buildings plus paved or hard surface, as a share of land.</p>`;
+  const tot = Object.values(M.land_ha).reduce((a,b) => a+b, 0);
+  const lcKeys = Object.keys(LC).filter(k => k !== "10");
+  $("#lcbars").innerHTML = lcKeys.map(k => { const ha = M.land_ha[LC[k][0]] || 0, p = tot ? 100*ha/tot : 0;
+    return `<div class="bar"><i style="background:${LC[k][1]}"></i><div class="t"><b style="width:${p.toFixed(1)}%"></b><span>${esc(LC[k][0])}</span></div><span>${fmt(ha,2)} ha · ${fmt(p,0)}%</span></div>`; }).join("") + `<p class="note">Share of the whole site, water included.</p>`;
+  const T = d.T;
+  $("#tall").innerHTML = d.top.map(i => `<button type="button" data-id="${T.id[i]}"><b>#${T.rank[i]}</b><span>${rhTxt(T, i)} · ${fmt(rh(T, i)*FT,0)} ft</span><span>${esc(T.unit ? M.units[T.unit[i]-1].short : "")}</span></button>`).join("") || `<p class="note" style="padding:8px">No trees 5 m or taller.</p>`;
+  for (const b of document.querySelectorAll("#tall button")) b.addEventListener("click", () => select(+b.dataset.id, true));
+  plantSummary(d);
+}
+
+// ---- smoothed buildings: a card on click, like the trees
+function bRec(d, b){
+  const B = d && d.meta.built; if (!B || !b) return null;
+  const L = B.buildings, i = L.id.indexOf(b); return i < 0 ? null : {i, L, x:L.x[i], y:L.y[i], z:L.top[i] - L.hmax[i]*0.4, h:L.hmax[i], area:L.area[i]};
+}
+function showBCard(b){
+  const d = cache[state.site], r = bRec(d, b); if (!r) return; const L = r.L, i = r.i, M = d.meta, notes = [];
+  $("#card").hidden = false; $("#iso").hidden = true; $("#back").hidden = true;
+  const where = L.insite[i] >= 0.5 ? (M.units[L.unit[i]-1] ? M.units[L.unit[i]-1].name : M.site) : L.insite[i] > 0 ? "partly in the site" : "beside the site";
+  $("#c-title").textContent = `Building B${L.id[i]} · ${where}`;
+  $("#c-h").textContent = `${fmt(L.hmax[i])} m to the roof top · ${fmt(L.hmax[i]*FT,0)} ft`;
+  const rows = [["Roof top above ground", `${fmt(L.hmax[i])} m (${fmt(L.hmax[i]*FT,0)} ft)`], ["Typical roof height", `${fmt(L.hmed[i])} m`], ["Lowest roof edge", `${fmt(L.eave[i])} m`],
+    ["Roof top elevation (NAVD88)", `${fmt(L.top[i])} m (${fmt(L.top[i]*FT,0)} ft)`], ["Ground at base", `${fmt(L.gnd[i])} m`],
+    ["Roof area in the model", `${fmt(L.area[i],0)} m² (${fmt(L.area[i]*10.7639,0)} ft²)`], ["Roof shape", `${L.roof[i]} · ${L.planes[i]} plane${L.planes[i] === 1 ? "" : "s"} fitted`],
+    ["Outline", L.src[i]], ["Lat, lon", `${L.lat[i]}, ${L.lon[i]}`]];
+  if (L.cut[i]) notes.push("This building runs past the edge of the model, about 10 m outside the site outline, so its area and heights cover only the part shown.");
+  notes.push("Heights come from the smoothed roof, so chimneys, rooftop units and antennas are left out.");
+  $("#c-kv").innerHTML = rows.map(rw => `<dt>${esc(rw[0])}</dt><dd>${esc(rw[1])}</dd>`).join("");
+  $("#c-note").textContent = notes.join(" "); $("#copy").textContent = "Copy location";
+}
+function selectB(b, move){
+  const d = cache[state.site], r = bRec(d, b); if (!r) return;
+  state.sel = null; state.bsel = b; state.psel = null; recolor(); showBCard(b);
+  if (move && walk.on) { groundViewB(b); return; }
+  if (move && !state.iso) flyTo(new THREE.Vector3(r.x - d.cx, (r.z - d.zb)*state.ve, -(r.y - d.cy)), Math.max(40, Math.sqrt(r.area)*2.2 + r.h*2.5));
+}
+// stand where the chosen building is in plain view: try directions around it, nearest the current view first,
+// and keep the first spot on the ground model whose line of sight reaches it before any other built surface
+async function groundViewB(b){
+  const d = cache[state.site], r = bRec(d, b); if (!r) return;
+  if (!d.ground) await loadGround(d); if (!d.ground) return;
+  if (d.meta.built && !d.bm) await loadBuiltAll(d);
+  let vx = walk.on ? walk.xr - r.x : camera.position.x + d.cx - r.x, vy = walk.on ? walk.yr - r.y : d.cy - camera.position.z - r.y;
+  const n = Math.hypot(vx, vy) || 1; vx /= n; vy /= n;
+  const base = Math.max(10, Math.min(45, Math.sqrt(r.area)*0.9 + r.h*1.4)), a0 = Math.atan2(vy, vx), ve = state.ve;
+  const tgt = new THREE.Vector3(r.x - d.cx, (r.z - d.zb)*ve, -(r.y - d.cy)); let pick = null;
+  search: for (const f of [1, 1.4, 0.75]) for (let k = 0; k < 12; k++) {
+    const a = a0 + (k % 2 ? 1 : -1)*Math.ceil(k/2)*Math.PI/6, xr = r.x + Math.cos(a)*base*f, yr = r.y + Math.sin(a)*base*f, g = groundAt(d, xr, yr);
+    if (g == null || !occAt(d, xr, yr)) continue;
+    if (!d.bm) { pick = {xr, yr, g, rad:base*f}; break search; }
+    const eye = new THREE.Vector3(xr - d.cx, (g - d.zb + EYE)*ve, -(yr - d.cy)), dir = tgt.clone().sub(eye), dist = dir.length();
+    ray.set(eye, dir.normalize()); ray.far = dist + 6; const hit = ray.intersectObject(d.bm.obj, false)[0]; ray.far = Infinity;
+    if (hit && d.bm.bid[hit.face.a] === b) { pick = {xr, yr, g, rad:base*f}; break search; }
+  }
+  if (!pick) { const xr = r.x + vx*base, yr = r.y + vy*base, g0 = groundAt(d, xr, yr); pick = {xr, yr, g:g0 == null ? r.z - r.h : g0, rad:base}; }
+  const ux = (pick.xr - r.x)/pick.rad, uy = (pick.yr - r.y)/pick.rad;
+  await enterWalk(pick.xr, pick.yr, Math.atan2(ux, -uy), Math.max(-0.3, Math.min(0.8, Math.atan2(r.z - (pick.g + EYE), pick.rad))));
+}
+function setBuilt(on){
+  state.built = !!on; hideU.value = state.built ? 1 : 0; $("#bm").checked = state.built;
+  const d = cache[state.site]; if (d) { d.bGrp.visible = state.built; if (state.built) loadBuiltAll(d); }
+  if (!state.built && state.bsel != null) clearSel();
+  lodT = 0; legend();
+}
+
+function showCard(t){
+  const d = cache[state.site], i = d.idx.get(t), T = d.T; if (i == null) return;
+  $("#card").hidden = false;
+  $("#c-title").textContent = `Tree ${T.id[i]} · rank ${T.rank[i]} of ${d.meta.n_trees.toLocaleString()} at ${d.meta.site}`;
+  $("#c-h").textContent = `${fmt(T.h[i])} m tall · ${fmt(T.h[i]*FT,0)} ft`;
+  const hTxt = `${fmt(T.h[i])} m (${fmt(T.h[i]*FT,0)} ft)` + (T.steep[i] && T.hmin && T.hmin[i] != null ? `; ${fmt(T.hmin[i])} m from the highest ground within 3 m` : "");
+  const rows = [["Height above ground", hTxt], ["In unit", T.unit ? d.meta.units[T.unit[i]-1].name : "—"], ["Treetop elevation (NAVD88)", `${fmt(T.top[i])} m (${fmt(T.top[i]*FT,0)} ft)`],
+    ["Ground at base", `${fmt(T.gnd[i])} m`], ["Crown diameter / area", `${fmt(T.cd[i])} m / ${fmt(T.ca[i],0)} m²`], ["Crown base (est.)", `${fmt(T.cbh[i])} m`],
+    ["Crown hull volume", T.vol[i] == null ? "—" : `${fmt(T.vol[i],0)} m³`], ["Leaf type", LEAF[T.leaf[i]][0]], ["Condition", COND[T.cond[i]][0]],
+    ["Height growth 2011→22", T.gr[i] == null ? "2011 too sparse" : `${T.gr[i] >= 0 ? "+" : ""}${fmt(T.gr[i],2)} m`], ["In 2011", STAT[T.stat[i]]],
+    ["Summer NDVI (2023–25)", fmt(T.ndvi[i],2)], ["Treetop lat, lon", `${T.lat[i]}, ${T.lon[i]}`]];
+  $("#c-kv").innerHTML = rows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("");
+  const notes = [];
+  if (T.steep[i]) notes.push("Ground drops more than 2 m within 3 m of this treetop (a bank, wall or embankment), so its base, and so its height, is less certain.");
+  if (T.chk && T.chk[i]) notes.push("Narrow and barely green in any summer image: this may be a pole, a dead snag or a light rather than a live tree. Worth a look on the ground.");
+  $("#c-note").textContent = notes.join(" ");
+  $("#iso").hidden = !!state.iso; $("#back").hidden = !state.iso; $("#copy").textContent = "Copy location";
+}
+
+function treePos(d, i){ return new THREE.Vector3(d.T.x[i]-d.cx, (d.T.top[i]-d.zb)*state.ve, -(d.T.y[i]-d.cy)); }
+
+let fly = null;
+function flyTo(target, dist){
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  if (dir.y < 0.25) { dir.y = 0.45; dir.normalize(); }
+  fly = {t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p1: target.clone().add(dir.multiplyScalar(dist)), q1: target.clone()};
+}
+
+function select(t, move){
+  const d = cache[state.site]; if (!d || !d.idx.has(t)) return;
+  state.sel = t; state.bsel = null; state.psel = null; recolor(); showCard(t);
+  if (move && walk.on) { groundView(t); return; }
+  if (move && !state.iso) { const i = d.idx.get(t), p = treePos(d, i); p.y -= (d.T.h[i]*0.4)*state.ve; flyTo(p, Math.max(45, d.T.h[i]*3.2)); }
+}
+function clearSel(){ state.sel = null; state.bsel = null; state.psel = null; $("#card").hidden = true; recolor(); }
+
+let isoObj = null;
+async function isolate(){
+  const d = cache[state.site], t = state.sel; if (!d || t == null) return;
+  if (walk.on) exitWalk(true);
+  const i = d.idx.get(t), T = d.T, S = d.meta.tiles.S, rr = (T.r && T.r[i]) || 12;
+  loadEl.hidden = false; loadEl.textContent = "Loading tree points…";
+  const need = [];
+  for (let ix = Math.floor((T.x[i]-rr)/S); ix <= Math.floor((T.x[i]+rr)/S); ix++)
+    for (let iy = Math.floor((T.y[i]-rr)/S); iy <= Math.floor((T.y[i]+rr)/S); iy++) { const tile = d.tiles.get(ix + "_" + iy); if (tile) need.push(tile); }
+  await Promise.all(need.map(tile => ensureTile(d, tile)));
+  if (state.sel !== t || cache[state.site] !== d || state.iso) { loadEl.hidden = true; return; }
+  let c = 0; for (const tile of need) if (tile.st === "ready") { const q = tile.tq; for (let k = 0; k < tile.n; k++) if (q[k] === t) c++; }
+  const zb = d.zb, tx = T.x[i]-d.cx, ty = T.y[i]-d.cy, gnd = T.gnd[i] - zb, top = T.top[i] - zb, span = Math.max(1, top-gnd);
+  const pos = new Float32Array(3*c), col = new Uint8Array(3*c); let o = 0;
+  for (const tile of need) { if (tile.st !== "ready") continue; const q = tile.tq, P = tile.pos;
+    for (let k = 0; k < tile.n; k++) if (q[k] === t) { pos[3*o] = P[3*k]; pos[3*o+1] = P[3*k+1]; pos[3*o+2] = P[3*k+2];
+      const cc = vir((P[3*k+1]-gnd)/span); col[3*o] = cc[0]; col[3*o+1] = cc[1]; col[3*o+2] = cc[2]; o++; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos,3)); g.setAttribute("color", new THREE.BufferAttribute(col,3,true));
+  const grp = new THREE.Group();
+  grp.add(new THREE.Points(g, new THREE.PointsMaterial({size:0.12, vertexColors:true, sizeAttenuation:true})));
+  const disk = new THREE.Mesh(new THREE.CircleGeometry(Math.max(2, T.cd[i]/2+2), 48), new THREE.MeshBasicMaterial({color:0x8a7356, transparent:true, opacity:0.55, side:THREE.DoubleSide}));
+  disk.rotation.x = -Math.PI/2; disk.position.set(tx, gnd, -ty); grp.add(disk);
+  grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(tx+0.01, gnd, -ty), new THREE.Vector3(tx+0.01, top, -ty)]), new THREE.LineBasicMaterial({color:0xff5c8a})));
+  world.add(grp); d.grp.visible = false; isoObj = {grp, d, i, n:c, prev:{p:camera.position.clone(), q:controls.target.clone()}};
+  state.iso = t;
+  isoObj.labels = [[top, `Treetop elevation ${fmt(T.top[i])} m (NAVD88)`], [(gnd+top)/2, `${fmt(T.h[i])} m (${fmt(T.h[i]*FT,0)} ft) above ground`], [gnd + (T.cbh[i] || 0), `Crown base ≈ ${fmt(T.cbh[i])} m`], [gnd + 0.3, `Ground elevation ${fmt(T.gnd[i])} m`]]
+    .map(a => { const el = document.createElement("div"); el.className = "lab iso"; el.textContent = a[1]; labelsEl.appendChild(el); return {y:a[0], el}; });
+  const ctr = new THREE.Vector3(tx, ((gnd+top)/2)*state.ve, -ty); flyTo(ctr, Math.max(30, (top-gnd+T.cd[i])*1.6));
+  showCard(t); loadEl.hidden = true; lodT = 0;
+}
+function unIsolate(){
+  if (!isoObj) return; world.remove(isoObj.grp); isoObj.d.grp.visible = true; for (const l of isoObj.labels) l.el.remove();
+  fly = {t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p1: isoObj.prev.p, q1: isoObj.prev.q};
+  isoObj = null; state.iso = null; lodT = 0; if (state.sel != null) showCard(state.sel);
+}
+
+function homeView(M){ const r = Math.max(M.w, M.d), zm = (M.zmid - M.zbase)*state.ve; return {p:new THREE.Vector3(-0.35*r, zm + 0.55*r, 0.75*r), q:new THREE.Vector3(0, zm, 0)}; }
+function resetView(){
+  const d = cache[state.site]; if (!d) return; const h = homeView(d.meta);
+  fly = {t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p1: h.p, q1: h.q};
+}
+
+async function show(key){
+  if (walk.on) exitWalk(true);
+  setPick(false);
+  if (isoObj) unIsolate();
+  const prev = cache[state.site];
+  for (const k in cache) world.remove(cache[k].grp);
+  if (prev && prev.key !== key) for (const t of prev.tiles.values()) dropTile(prev, t);
+  labelsEl.textContent = "";
+  state.site = key; state.sel = null; state.bsel = null; state.psel = null; $("#card").hidden = true;
+  for (const [k] of SITES) $("#b-" + k).setAttribute("aria-pressed", k === key);
+  const d = await loadSite(key);
+  if (state.site !== key) return;
+  loadGround(d); loadGrid(d);
+  world.add(d.grp); d.grp.visible = true; d.olGrp.visible = state.ol;
+  for (const el of d.labels) labelsEl.appendChild(el);
+  for (const u of d.ulabels) labelsEl.appendChild(u.el);
+  recolor(); applyCut(d); summary();
+  const h = homeView(d.meta); camera.position.copy(h.p); controls.target.copy(h.q); controls.update();
+  loadEl.hidden = true; lodT = 0;
+  if (state.built) loadBuiltAll(d);
+}
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+canvas.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY, performance.now()]; });
+canvas.addEventListener("pointerup", e => {
+  if (walk.on || e.button !== 0) { down = null; return; }
+  if (!down) return; const dx = e.clientX-down[0], dy = e.clientY-down[1], dt = performance.now()-down[2]; down = null;
+  if (e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) return;
+  if (dx*dx+dy*dy > 36 || dt > 700 || state.iso) return;
+  const d = cache[state.site]; if (!d) return;
+  if (state.pick) {
+    const h = pickPoint(e.clientX, e.clientY);
+    if (!h) { $("#hint").textContent = "No lidar there: click on the point cloud · Esc to cancel"; return; }
+    const v = new THREE.Vector3(); camera.getWorldDirection(v);
+    enterWalk(h.p.x + d.cx, d.cy - h.p.z, Math.atan2(-v.x, -v.z), 0);
+    return;
+  }
+  if (state.plant) { const pi = pickPlant(d, e.clientX, e.clientY); if (pi >= 0) { selectP(pi); return; } }
+  const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(ndc, camera);
+  ray.params.Points.threshold = Math.max(0.15, detSize()*0.8);
+  const mh = meshHit(d);
+  const dets = d.detGrp.children.filter(o => o.visible);
+  for (const h of ray.intersectObjects(dets, false).slice(0, 200)) {
+    if (mh && h.distance > mh.distance + 0.3) break;
+    if (h.index >= h.object.geometry.drawRange.count || hiddenHit(d, h)) continue;
+    const tile = d.tiles.get(h.object.userData.key), src = tile && (h.object.userData.fol ? tile.fol : tile), t = src && src.tq ? src.tq[h.index] : 0;
+    if (t && d.idx.has(t)) { select(t, false); return; }
+  }
+  if (mh) { const b = d.bm.bid[mh.face.a]; if (b) selectB(b, false); else clearSel(); return; }
+  ray.params.Points.threshold = Math.max(0.35, state.size*0.7);
+  const bases = d.baseGrp.children.filter(o => o.visible);
+  for (const h of ray.intersectObjects(bases, false).slice(0, 200)) {
+    if (h.index >= h.object.geometry.drawRange.count || hiddenHit(d, h)) continue;
+    const t = d.tq[h.object.userData.start + h.index];
+    if (t && d.idx.has(t)) { select(t, false); return; }
+  }
+  clearSel();
+});
+
+for (const [k] of SITES) $("#b-" + k).addEventListener("click", () => show(k));
+$("#mode").addEventListener("change", e => { state.mode = e.target.value; recolor(); });
+$("#ps").addEventListener("input", e => { state.size = +e.target.value; baseMat.size = state.size; detMat.size = detSize(); });
+$("#ve").addEventListener("change", e => { state.ve = +e.target.value; world.scale.y = state.ve; lodT = 0; });
+$("#hc").addEventListener("change", e => { state.cut = +e.target.value; const d = cache[state.site]; if (d) applyCut(d); });
+$("#dt").addEventListener("change", e => { state.detail = e.target.checked; lodT = 0; });
+$("#edl").addEventListener("change", e => { state.edl = e.target.checked; });
+$("#hl").addEventListener("change", e => { state.hl = e.target.checked; recolor(); });
+$("#pg").addEventListener("change", e => { state.photo = e.target.checked; });
+$("#fl").addEventListener("change", e => { state.fol = e.target.checked; lodT = 0; legend(); });
+$("#bm").addEventListener("change", e => setBuilt(e.target.checked));
+$("#ol").addEventListener("change", e => { state.ol = e.target.checked; const d = cache[state.site]; if (d) d.olGrp.visible = state.ol; legend(); });
+$("#reset").addEventListener("click", () => { if (walk.on) { exitWalk(); return; } if (state.iso) unIsolate(); resetView(); });
+$("#iso").addEventListener("click", () => { isolate().catch(err => { loadEl.hidden = false; loadEl.textContent = "Could not load tree points: " + err.message; }); });
+$("#back").addEventListener("click", unIsolate);
+$("#copy").addEventListener("click", async () => { const d = cache[state.site]; if (!d) return; let ll = null;
+  if (state.psel != null && d.meta.plant) { const S = d.meta.plant.sites; ll = `${S.lat[state.psel]}, ${S.lon[state.psel]}`; }
+  else if (state.bsel != null) { const r = bRec(d, state.bsel); if (r) ll = `${r.L.lat[r.i]}, ${r.L.lon[r.i]}`; }
+  else { const i = d.idx.get(state.sel); if (i != null) ll = `${d.T.lat[i]}, ${d.T.lon[i]}`; }
+  if (!ll) return;
+  try { await navigator.clipboard.writeText(ll); $("#copy").textContent = "Copied"; } catch (err) { $("#copy").textContent = ll; } });
+
+// ---- ground model (1 m), picking under the pointer, and zoom toward the pointer
+const EYE = 1.65, MAP_M = 140;
+const DIRS = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+function loadGround(d){
+  if (!d.groundP) d.groundP = (async () => {
+    const g = d.meta.ground; if (!g) return null;
+    const b = new Uint8Array(await getPng(g.file, null, g.bytes, g.adler)), n = g.nx*g.ny, z = new Float32Array(n);
+    for (let i = 0; i < n; i++) z[i] = (b[i]*256 + b[n+i])*0.01 - 5;
+    d.ground = {nx:g.nx, ny:g.ny, res:g.res, gx0:g.gx0, gy1:g.gy1, z}; buildOcc(d); return d.ground;
+  })().catch(err => { console.error(err); return null; });
+  return d.groundP;
+}
+// canopy-goals grid, one file per site: 0.5 m class and planting bytes on the NAIP image grid, and the 1 m canopy or roof height on the ground grid
+function loadGrid(d){
+  if (!d.gridP) d.gridP = (async () => {
+    const m = d.meta.grid; if (!m) return null;
+    const buf = await getPng(m.file, null, m.bytes, m.adler), n05 = m.w*m.h, n1 = m.nx1*m.ny1;
+    d.surf = {nx:m.nx1, ny:m.ny1, res:1, gx0:m.gx0, gy1:m.gy1, h:new Uint8Array(buf, 2*n05, n1)};
+    d.grid = {w:m.w, h:m.h, ox:m.ox, oy:m.oy, cls:new Uint8Array(buf, 0, n05), flag:new Uint8Array(buf, n05, n05)};
+    if (cache[state.site] === d) { plantLayer(d); legend(); }
+    return d.grid;
+  })().catch(err => { console.error(err); return null; });
+  return d.gridP;
+}
+const UTCN = ["", "Existing canopy", "Possible canopy, vegetated", "Possible canopy, impervious", "Not suitable for canopy"];
+const PSIZE = ["", "small", "medium", "large"];
+function gridIdx(G, xr, yr){ const c = Math.floor(xr/0.5 + G.ox), r = Math.floor(G.oy - yr/0.5); return c < 0 || r < 0 || c >= G.w || r >= G.h ? -1 : r*G.w + c; }
+function readoutHtml(d, xr, yr, g){
+  const out = [`Ground <b>${fmt(g)} m</b> NAVD88`], S = d.surf, Gd = d.grid;
+  let lc = 0, utc = 0, fl = 0;
+  if (Gd) { const k = gridIdx(Gd, xr, yr); if (k >= 0) { lc = Gd.cls[k] & 15; utc = Gd.cls[k] >> 4; fl = Gd.flag[k]; } }
+  if (S) { const i = Math.floor((xr - S.gx0)/S.res), j = Math.floor((S.gy1 - yr)/S.res);
+    if (i >= 0 && j >= 0 && i < S.nx && j < S.ny) { const h = S.h[j*S.nx + i]*0.2; if (h >= 1) out.push(`${lc === 4 ? "roof" : "canopy"} top <b>${fmt(h)} m</b> above ground (${fmt(h*FT, 0)} ft)`); } }
+  if (lc && LC[lc]) out.push(LC[lc][0]);
+  if (utc) out.push(UTCN[utc]);
+  if (fl & 3) out.push(`<b>plantable: ${PSIZE[fl & 3]} tree</b>${fl & 32 ? ", thicket to clear first" : ""}`);
+  else if (fl & 4) out.push("ball field or play area");
+  return out.join(" · ");
+}
+// ---- planting space and canopy goals: plantable space draped on the ground, candidate sites as stakes with their crowns at maturity,
+// the drawn fields and play areas, and the sites a canopy goal picks (green discs)
+const PCOL = [null, [247,208,96], [239,140,50], [214,62,86]], PCROWN = [0, 3, 5, 7.5], PNAME = ["", "Small", "Medium", "Large"];
+const goalMat = new THREE.MeshBasicMaterial({color:0x2fbf71, transparent:true, opacity:0.5, depthWrite:false, side:THREE.DoubleSide});
+let DOT = null;
+function dotTex(){   // a white disc with a dark rim; tinted by the marker colour
+  if (DOT) return DOT; const cv = document.createElement("canvas"); cv.width = cv.height = 64; const x = cv.getContext("2d");
+  x.beginPath(); x.arc(32, 32, 29, 0, 2*Math.PI); x.fillStyle = "#1d2a33"; x.fill(); x.beginPath(); x.arc(32, 32, 21, 0, 2*Math.PI); x.fillStyle = "#ffffff"; x.fill();
+  DOT = new THREE.CanvasTexture(cv); return DOT;
+}
+function plantLayer(d){
+  const P = d.meta.plant; if (!P || !d.grid) return null;
+  if (!d.plantP) d.plantP = (async () => {
+    if (!d.ground) await loadGround(d); if (!d.ground) return null;
+    const grp = new THREE.Group(); grp.visible = state.plant;
+    const Gd = d.grid, cv = document.createElement("canvas"); cv.width = Gd.w; cv.height = Gd.h;
+    const ctx = cv.getContext("2d"), im = ctx.createImageData(Gd.w, Gd.h), px = im.data, F = Gd.flag;
+    for (let k = 0, n = Gd.w*Gd.h; k < n; k++) { const f = F[k], p = f & 3; if (!p && !(f & 4)) continue;
+      const c = p ? PCOL[p] : [70, 190, 250]; px[4*k] = c[0]; px[4*k+1] = c[1]; px[4*k+2] = c[2]; px[4*k+3] = p ? (f & 64 ? 110 : 185) : 105; }
+    ctx.putImageData(im, 0, 0);
+    const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.NearestFilter;
+    const G = d.ground, st = G.nx*G.ny > 600000 ? 2 : 1, nx = Math.floor((G.nx - 1)/st) + 1, ny = Math.floor((G.ny - 1)/st) + 1, N = d.meta.naip;
+    const pos = new Float32Array(nx*ny*3), uv = new Float32Array(nx*ny*2);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j*nx + i, gi = i*st, gj = j*st, xr = G.gx0 + (gi + 0.5)*G.res, yr = G.gy1 - (gj + 0.5)*G.res;
+      pos[3*k] = xr - d.cx; pos[3*k+1] = G.z[gj*G.nx + gi] - d.zb + 0.12; pos[3*k+2] = -(yr - d.cy); uv[2*k] = (N.ox + xr/0.5)/N.w; uv[2*k+1] = (N.oy - yr/0.5)/N.h; }
+    const idx = new Uint32Array((nx - 1)*(ny - 1)*6); let o = 0;
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j*nx + i, b = a + 1, c = a + nx, e = c + 1; idx[o++] = a; idx[o++] = c; idx[o++] = b; idx[o++] = b; idx[o++] = c; idx[o++] = e; }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
+    const ov = new THREE.Mesh(g, new THREE.MeshBasicMaterial({map:tex, transparent:true, depthWrite:false, side:THREE.DoubleSide})); ov.renderOrder = 2; grp.add(ov);
+    const S = P.sites, n = S.x.length, zs = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const z = groundAt(d, S.x[i], S.y[i]); zs[i] = (z == null ? d.meta.zmid : z) - d.zb; }
+    d.pz = zs;
+    // site markers: round dots of fixed screen size, so they stay visible from any distance
+    const mp = new Float32Array(3*n), mc = new Float32Array(3*n);
+    for (let i = 0; i < n; i++) { mp[3*i] = S.x[i] - d.cx; mp[3*i+1] = zs[i] + 1.0; mp[3*i+2] = -(S.y[i] - d.cy); const c = PCOL[S.k[i]]; mc[3*i] = c[0]/255; mc[3*i+1] = c[1]/255; mc[3*i+2] = c[2]/255; }
+    const mg = new THREE.BufferGeometry(); mg.setAttribute("position", new THREE.BufferAttribute(mp, 3)); mg.setAttribute("color", new THREE.BufferAttribute(mc, 3)); mg.computeBoundingSphere();
+    const stake = new THREE.Points(mg, new THREE.PointsMaterial({size:11, sizeAttenuation:false, vertexColors:true, map:dotTex(), alphaTest:0.5, transparent:true}));
+    stake.renderOrder = 4; grp.add(stake);
+    const SEG = 36, lp = new Float32Array(n*SEG*6), lc = new Float32Array(n*SEG*6);
+    for (let i = 0, q = 0; i < n; i++) { const r = PCROWN[S.k[i]], cx = S.x[i] - d.cx, cz = -(S.y[i] - d.cy), y = zs[i] + 0.25, c = PCOL[S.k[i]];
+      for (let s = 0; s < SEG; s++) { const a0 = s/SEG*2*Math.PI, a1 = (s + 1)/SEG*2*Math.PI;
+        lp[q] = cx + r*Math.cos(a0); lp[q+1] = y; lp[q+2] = cz + r*Math.sin(a0); lp[q+3] = cx + r*Math.cos(a1); lp[q+4] = y; lp[q+5] = cz + r*Math.sin(a1);
+        for (let t = 0; t < 6; t += 3) { lc[q+t] = c[0]/255; lc[q+t+1] = c[1]/255; lc[q+t+2] = c[2]/255; } q += 6; } }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.BufferAttribute(lp, 3)); lg.setAttribute("color", new THREE.BufferAttribute(lc, 3));
+    grp.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({vertexColors:true})));
+    for (const R of P.rec) { const pts = R.ring.map(([x, y]) => { const z = groundAt(d, x, y); return new THREE.Vector3(x - d.cx, (z == null ? d.meta.zmid : z) - d.zb + 0.3, -(y - d.cy)); });
+      grp.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:0x46bef9}))); }
+    const disc = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 40), goalMat, Math.max(1, n)); disc.count = 0; disc.renderOrder = 3; grp.add(disc);
+    d.plant = {grp, stake, disc, n}; d.grp.add(grp);
+    if (cache[state.site] === d) applyGoal();
+    return d.plant;
+  })().catch(err => { console.error(err); return null; });
+  return d.plantP;
+}
+function setPlant(on){
+  state.plant = !!on; $("#pl").checked = state.plant;
+  const d = cache[state.site]; if (d) { if (d.plant) d.plant.grp.visible = state.plant; else if (state.plant) plantLayer(d); }
+  if (!state.plant && state.psel != null) clearSel();
+  legend();
+}
+function goalSites(d, u, pct){
+  const P = d.meta.plant, S = P.sites, un = P.units[u], land = P.land_m2[un] || 1, have = P.canopy_m2[un] || 0, need = pct/100*land - have, idx = [];
+  for (let i = 0; i < S.x.length; i++) if (u === 0 || S.u[i] === u) idx.push(i);
+  if (u) idx.sort((a, b) => S.pu[a] - S.pu[b]);
+  let add = 0; const pick = [];
+  for (const i of idx) { if (add >= need) break; pick.push(i); add += u ? S.gu[i] : S.gs[i]; }
+  return {need, add, pick, land, have, reach:100*(have + add)/land, ok:add >= need};
+}
+function goalDefault(g){ return Math.max(0, Math.min(Math.floor(g.canopy_mature_all_pct), Math.ceil((g.canopy_pct + 10)/5)*5)); }
+function plantSummary(d){
+  const P = d.meta.plant, el = $("#goals"); if (!P) { el.innerHTML = `<p class="note">No planting analysis for this site.</p>`; return; }
+  const rows = P.goals.map(g => `<tr><td>${esc(g.unit)}</td><td>${fmt(g.canopy_pct,0)}%</td><td>${fmt(g.canopy_pct + g.possible_veg_pct + g.possible_imp_pct,0)}%</td><td>${g.sites_all.large} · ${g.sites_all.medium} · ${g.sites_all.small}</td><td>${fmt(g.canopy_mature_all_pct,0)}%</td></tr>`).join("");
+  el.innerHTML = `<table class="units"><thead><tr><th>Unit</th><th>Canopy now</th><th>Possible</th><th>Sites L · M · S</th><th>All planted</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note">Canopy: tree crowns 5 m and taller, as a share of land. Possible: canopy plus all grass, thicket and bare ground and all paving except roads, whatever its use now (the urban tree canopy "possible" measure). Sites: candidate spots for large, medium and small trees, outside ball fields and play areas and clear of buildings, roads, water and existing crowns. All planted: canopy once every candidate site holds a grown tree.</p>
+    <div class="goal"><label>Goal for <select id="g-unit">${P.units.map((u, i) => `<option value="${i}">${esc(u)}</option>`).join("")}</select></label>
+      <label><input id="g-pct" type="number" min="0" max="100" step="1" value="${goalDefault(P.goals[0])}"> % canopy</label>
+      <button id="g-show" type="button">Show on map</button><div id="g-out" aria-live="polite"></div></div>
+    <p class="note">Sites are taken river edge first (within 15 m of water), then path shade (within 6 m of paving), then the rest, larger trees first within each. Crowns are counted at maturity, decades out, and before any losses, so plant more than the count.</p>`;
+  $("#g-unit").addEventListener("change", () => { const u = +$("#g-unit").value, g = P.goals.find(x => x.unit === P.units[u]); if (g) $("#g-pct").value = goalDefault(g); applyGoal(); });
+  $("#g-pct").addEventListener("input", applyGoal);
+  $("#g-show").addEventListener("click", () => { setPlant(true); applyGoal();
+    const d2 = cache[state.site], pk = d2 && d2.goalPick; if (!pk || !pk.length || walk.on) return; const S = d2.meta.plant.sites;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const i of pk) { x0 = Math.min(x0, S.x[i]); x1 = Math.max(x1, S.x[i]); y0 = Math.min(y0, S.y[i]); y1 = Math.max(y1, S.y[i]); }
+    const cx = (x0 + x1)/2, cy = (y0 + y1)/2, g = groundAt(d2, cx, cy), tgt = new THREE.Vector3(cx - d2.cx, ((g == null ? d2.meta.zmid : g) - d2.zb)*state.ve, -(cy - d2.cy));
+    // look down at about 55° from the current heading, far enough back to take in every picked site
+    const h = camera.position.clone().sub(controls.target); h.y = 0; if (h.lengthSq() < 1e-6) h.set(0, 0, 1); h.normalize();
+    const dist = Math.max(70, Math.hypot(x1 - x0, y1 - y0)*1.1), dir = h.multiplyScalar(Math.cos(0.96)).add(new THREE.Vector3(0, Math.sin(0.96), 0));
+    fly = {t0:performance.now(), p0:camera.position.clone(), q0:controls.target.clone(), p1:tgt.clone().addScaledVector(dir, dist), q1:tgt}; });
+  applyGoal();
+}
+function applyGoal(){
+  const d = cache[state.site]; if (!d || !d.meta.plant || !$("#g-unit")) return;
+  const u = +$("#g-unit").value, pct = Math.max(0, Math.min(100, +$("#g-pct").value || 0)), r = goalSites(d, u, pct), S = d.meta.plant.sites, cnt = [0, 0, 0, 0];
+  for (const i of r.pick) cnt[S.k[i]]++;
+  $("#g-out").innerHTML = r.need <= 0 ? `Already there: canopy is ${fmt(100*r.have/r.land,1)}% of the land.`
+    : r.ok ? `<b>${r.pick.length} trees</b>: ${cnt[3]} large, ${cnt[2]} medium, ${cnt[1]} small, adding ${fmt(r.add/1e4,2)} ha of canopy at maturity (${fmt(r.reach,1)}%).`
+    : `Out of reach on the candidate sites: all ${r.pick.length} (${cnt[3]} large, ${cnt[2]} medium, ${cnt[1]} small) give ${fmt(r.reach,1)}%. Going further means giving up lawn, fields or paving.`;
+  d.goalPick = r.need > 0 ? r.pick : [];
+  const L = d.plant; if (!L) return;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(XAX, -Math.PI/2), sc = new THREE.Vector3(), p = new THREE.Vector3();
+  d.goalPick.forEach((i, k) => { const rr = PCROWN[S.k[i]]; sc.set(rr, rr, 1); p.set(S.x[i] - d.cx, d.pz[i] + 0.3, -(S.y[i] - d.cy)); m4.compose(p, q, sc); L.disc.setMatrixAt(k, m4); });
+  L.disc.count = d.goalPick.length; L.disc.instanceMatrix.needsUpdate = true;
+}
+function pickPlant(d, px, py){
+  if (!d.plant || !state.plant) return -1; const S = d.meta.plant.sites, r = canvas.getBoundingClientRect(); let best = -1, bd = 16*16;
+  for (let i = 0; i < S.x.length; i++) { v3.set(S.x[i] - d.cx, (d.pz[i] + 1.0)*state.ve, -(S.y[i] - d.cy)).project(camera); if (v3.z > 1) continue;
+    const sx = r.left + (v3.x*0.5 + 0.5)*r.width, sy = r.top + (-v3.y*0.5 + 0.5)*r.height, dd = (sx - px)**2 + (sy - py)**2; if (dd < bd) { bd = dd; best = i; } }
+  return best;
+}
+function showPCard(i){
+  const d = cache[state.site], P = d.meta.plant, S = P.sites, k = S.k[i], un = S.u[i] ? P.units[S.u[i]] : d.meta.site;
+  $("#card").hidden = false; $("#iso").hidden = true; $("#back").hidden = true;
+  $("#c-title").textContent = `Candidate planting site · ${un}`;
+  $("#c-h").textContent = `${PNAME[k]} tree · crown about ${fmt(PCROWN[k]*2,0)} m (${fmt(PCROWN[k]*2*FT,0)} ft) across when grown`;
+  const nU = S.u.filter(u => u === S.u[i]).length;
+  const rows = [["Clear space around it", `${fmt(S.clr[i],1)} m to the nearest building, crown, field or play area`], ["Setting", S.edge[i] ? "edge of woods, crowns or paving" : "open lawn or meadow"],
+    ["River edge (within 15 m of water)", S.rip[i] ? "yes" : "no"], ["Shades a path (within 6 m of paving)", S.path[i] ? "yes" : "no"],
+    ["Ground cover now", S.th[i] ? "shrub or vine thicket: clear first" : "grass"], ["Priority in its unit", `${S.pu[i]} of ${nU}`],
+    ["Canopy it adds when grown", `${fmt(S.gu[i],0)} m² (${fmt(S.gu[i]*10.7639,0)} ft²), in priority order`], ["Lat, lon", `${S.lat[i]}, ${S.lon[i]}`]];
+  $("#c-kv").innerHTML = rows.map(rw => `<dt>${esc(rw[0])}</dt><dd>${esc(rw[1])}</dd>`).join("");
+  $("#c-note").textContent = "A spot where a tree of this size fits by the 2022 lidar and the 2023 photo, before any site visit. Before planting, check underground utilities (Dig Safe, 811), overhead wires, soil and drainage, sight lines and the park's own plans.";
+  $("#copy").textContent = "Copy location";
+}
+function selectP(i){ state.sel = null; state.bsel = null; state.psel = i; recolor(); showPCard(i); }
+// 4 m cells that hold lidar points (plus one cell around them), so zooming never anchors on empty ground beside the site
+function buildOcc(d){
+  const G = d.ground, c = 4, nx = Math.ceil(G.nx*G.res/c), ny = Math.ceil(G.ny*G.res/c), occ = new Uint8Array(nx*ny);
+  for (let i = 0; i < d.n; i++) { const ix = Math.floor((d.xq[i]*d.Q - G.gx0)/c), iy = Math.floor((G.gy1 - d.yq[i]*d.Q)/c); if (ix >= 0 && iy >= 0 && ix < nx && iy < ny) occ[iy*nx + ix] = 1; }
+  const a = occ.slice();
+  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if (occ[y*nx + x])
+    for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const X = x + u, Y = y + v; if (X >= 0 && Y >= 0 && X < nx && Y < ny) a[Y*nx + X] = 1; }
+  d.occ = {c, nx, ny, a};
+}
+function occAt(d, xr, yr){
+  const O = d.occ, G = d.ground; if (!O) return true;
+  const ix = Math.floor((xr - G.gx0)/O.c), iy = Math.floor((G.gy1 - yr)/O.c);
+  return ix >= 0 && iy >= 0 && ix < O.nx && iy < O.ny && O.a[iy*O.nx + ix] === 1;
+}
+function naipBitmap(d){
+  if (!d.naipBmpP) d.naipBmpP = fetch(d.meta.naip.file).then(r => r.blob()).then(b => createImageBitmap(b)).then(b => (d.naipBmp = b)).catch(err => { console.error(err); return null; });
+  return d.naipBmpP;
+}
+// the ground photo: April 2022 leaf-off under the trees, the 2023 photo moved onto the ground elsewhere (same grid as the NAIP image); falls back to NAIP
+function groundBitmap(d){
+  const gr = d.meta.ground_rgb; if (!gr) return naipBitmap(d);
+  if (!d.grBmpP) d.grBmpP = fetch(gr.file).then(r => r.blob()).then(b => createImageBitmap(b)).catch(err => { console.error(err); return naipBitmap(d); });
+  return d.grBmpP;
+}
+// street-level ground: the 1 m ground model as a mesh draped with the ground photo, so the ground has no holes at eye height
+async function groundMesh(d){
+  if (d.gmesh) return d.gmesh;
+  const bmp = await groundBitmap(d), G = d.ground; if (!G) return null;
+  if (d.gmesh) return d.gmesh;
+  const st = G.nx*G.ny > 600000 ? 2 : 1, nx = Math.floor((G.nx - 1)/st) + 1, ny = Math.floor((G.ny - 1)/st) + 1, N = d.meta.naip;
+  const pos = new Float32Array(nx*ny*3), uv = new Float32Array(nx*ny*2);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const k = j*nx + i, gi = i*st, gj = j*st, xr = G.gx0 + (gi + 0.5)*G.res, yr = G.gy1 - (gj + 0.5)*G.res;
+    pos[3*k] = xr - d.cx; pos[3*k+1] = G.z[gj*G.nx + gi] - d.zb - 0.08; pos[3*k+2] = -(yr - d.cy);
+    uv[2*k] = (N.ox + xr/0.5)/N.w; uv[2*k+1] = (N.oy - yr/0.5)/N.h;
+  }
+  const idx = new Uint32Array((nx - 1)*(ny - 1)*6); let o = 0;
+  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j*nx + i, b = a + 1, c = a + nx, e = c + 1; idx[o++] = a; idx[o++] = c; idx[o++] = b; idx[o++] = b; idx[o++] = c; idx[o++] = e; }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
+  let mat;
+  if (bmp) { const tex = new THREE.Texture(bmp); tex.flipY = false; tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); tex.needsUpdate = true; mat = new THREE.MeshBasicMaterial({map:tex, color:0xdadada, side:THREE.DoubleSide}); }
+  else mat = new THREE.MeshBasicMaterial({color:0x8a8f7a, side:THREE.DoubleSide});
+  d.gmesh = new THREE.Mesh(g, mat); d.gmesh.visible = false; d.grp.add(d.gmesh); return d.gmesh;
+}
+function groundAt(d, xr, yr){
+  const G = d.ground; if (!G) return null;
+  const fx = (xr - G.gx0)/G.res - 0.5, fy = (G.gy1 - yr)/G.res - 0.5;
+  if (fx < -1 || fy < -1 || fx > G.nx || fy > G.ny) return null;
+  const ax = Math.min(G.nx - 1.001, Math.max(0, fx)), ay = Math.min(G.ny - 1.001, Math.max(0, fy));
+  const i = Math.floor(ax), j = Math.floor(ay), a = ax - i, b = ay - j, z = G.z, k = j*G.nx + i;
+  return (z[k]*(1-a) + z[k+1]*a)*(1-b) + (z[k+G.nx]*(1-a) + z[k+G.nx+1]*a)*b;
+}
+function groundHit(d, o, dir, maxD, needOcc){
+  if (!d.ground) return null;
+  const ve = state.ve, gy = s => { const g = groundAt(d, o.x + dir.x*s + d.cx, d.cy - (o.z + dir.z*s)); return g == null ? null : (g - d.zb)*ve; };
+  let prev = 0;
+  for (let s = 0.5; s <= maxD; s += s < 60 ? 0.5 : s < 250 ? 1.5 : 4) {
+    const g = gy(s); if (g == null) { prev = s; continue; }
+    if (o.y + dir.y*s <= g) {
+      let lo = prev, hi = s;
+      for (let k = 0; k < 14; k++) { const m = (lo + hi)/2, gm = gy(m); if (gm != null && o.y + dir.y*m <= gm) hi = m; else lo = m; }
+      const p = o.clone().addScaledVector(dir, hi);
+      return needOcc && !occAt(d, p.x + d.cx, d.cy - p.z) ? null : p;
+    }
+    prev = s;
+  }
+  return null;
+}
+function pickPoint(px, py, maxD){
+  const d = cache[state.site]; if (!d) return null;
+  const r = canvas.getBoundingClientRect(); ndc.set(((px-r.left)/r.width)*2-1, -((py-r.top)/r.height)*2+1); ray.setFromCamera(ndc, camera);
+  let best = null;
+  if (!state.iso) {
+    const thr = walk.on ? 0.18 : Math.min(2.5, Math.max(0.12, camera.position.distanceTo(controls.target)*0.004));
+    ray.params.Points.threshold = thr;
+    for (const h of ray.intersectObjects(d.detGrp.children.filter(o => o.visible), false)) {
+      if (h.index >= h.object.geometry.drawRange.count || hiddenHit(d, h)) continue; if (maxD && h.distance > maxD) break;
+      best = {p:h.point.clone(), dist:h.distance, obj:h.object, index:h.index, det:true}; break; }
+    if (!best) { ray.params.Points.threshold = thr*2.5;
+      for (const h of ray.intersectObjects(d.baseGrp.children.filter(o => o.visible), false)) {
+        if (h.index >= h.object.geometry.drawRange.count || hiddenHit(d, h)) continue; if (maxD && h.distance > maxD) break;
+        best = {p:h.point.clone(), dist:h.distance, obj:h.object, index:h.index, det:false}; break; } }
+    const mh = meshHit(d, maxD);
+    if (mh && (!best || mh.distance < best.dist)) best = {p:mh.point.clone(), dist:mh.distance, obj:mh.object, index:mh.face.a, det:true};
+  }
+  const g = groundHit(d, ray.ray.origin, ray.ray.direction, maxD || 3000, !walk.on);
+  if (g) { const gd = g.distanceTo(ray.ray.origin); if (!best || gd < best.dist - 0.5) return {p:g, dist:gd, ground:true}; }
+  return best;
+}
+// ---- map navigation, ArcGIS style. Left-drag grabs the ground and pans; right-drag, or Ctrl / Shift / Alt + drag, rotates and tilts
+// around the point under the cursor; the wheel eases toward the cursor; middle-drag zooms; arrows or W A S D pan, Q E rotate, R F tilt, + − zoom;
+// on touch, one finger pans, two pinch, twist and (moving together up or down) tilt. Picking runs on height grids (the 1 m ground model plus a 1 m
+// canopy and roof surface), never on the point cloud, so it costs well under a millisecond.
+controls.enableRotate = false; controls.enablePan = false; controls.enableZoom = false; controls.enableDamping = false;
+controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI; canvas.style.touchAction = "none";
+const UP = new THREE.Vector3(0, 1, 0), XAX = new THREE.Vector3(1, 0, 0), nq = new THREE.Quaternion(), na = new THREE.Vector3(), nb = new THREE.Vector3(), nc = new THREE.Vector3();
+const nav = {drag:null, touches:new Map(), pinch:null, inert:null, zoom:{left:0, A:null, t:0, x:-1, y:-1}, keys:new Set(), idleT:0};
+const MIN_D = 1.5, MAX_D = 4500;
+const pivotRing = new THREE.Mesh(new THREE.RingGeometry(0.7, 1, 40), new THREE.MeshBasicMaterial({color:0xffd34d, transparent:true, opacity:0.9, depthTest:false, side:THREE.DoubleSide}));
+pivotRing.rotation.x = -Math.PI/2; pivotRing.visible = false; pivotRing.renderOrder = 11; scene.add(pivotRing);
+function rayAt(px, py){ const r = canvas.getBoundingClientRect(); ndc.set(((px - r.left)/r.width)*2 - 1, -((py - r.top)/r.height)*2 + 1); ray.setFromCamera(ndc, camera); return ray.ray; }
+// ground elevation plus the canopy or roof height of the 1 m cell (NAVD88 m); null off the ground model
+function surfAt(d, xr, yr){
+  const g = groundAt(d, xr, yr); if (g == null) return null;
+  const S = d.surf; if (!S) return g;
+  const i = Math.floor((xr - S.gx0)/S.res), j = Math.floor((S.gy1 - yr)/S.res);
+  if (i < 0 || j < 0 || i >= S.nx || j >= S.ny) return g;
+  let h = S.h[j*S.nx + i]*0.2; if (state.cut < 255) h = Math.min(h, state.cut*0.2);
+  return g + h;
+}
+// first crossing of a ray with that surface, in scene coordinates; a ray that starts under the surface (inside a crown) looks for the next crossing
+function surfHit(d, o, dir, maxD){
+  if (!d.ground) return null;
+  const ve = state.ve, sy = s => { const z = surfAt(d, o.x + dir.x*s + d.cx, d.cy - (o.z + dir.z*s)); return z == null ? null : (z - d.zb)*ve; };
+  let prev = 0, inside = (() => { const z = sy(0); return z != null && o.y <= z; })();
+  for (let s = 0.25; s <= maxD; s += Math.max(0.25, s*0.006)) {
+    const z = sy(s); if (z == null) { prev = s; inside = false; continue; }
+    const below = o.y + dir.y*s <= z;
+    if (inside) { if (!below) inside = false; prev = s; continue; }
+    if (below) {
+      let lo = prev, hi = s;
+      for (let k = 0; k < 16; k++) { const m = (lo + hi)/2, zm = sy(m); if (zm != null && o.y + dir.y*m <= zm) hi = m; else lo = m; }
+      return o.clone().addScaledVector(dir, hi);
+    }
+    prev = s;
+  }
+  return null;
+}
+function planeHit(R, y){ const dy = R.direction.y; if (Math.abs(dy) < 1e-6) return null; const s = (y - R.origin.y)/dy; return s > 0 && s < MAX_D*2 ? R.origin.clone().addScaledVector(R.direction, s) : null; }
+function navPick(px, py){
+  const R = rayAt(px, py), d = cache[state.site];
+  if (d && !state.iso && d.ground) { const h = surfHit(d, R.origin, R.direction, MAX_D); if (h) return h; }
+  return planeHit(R, controls.target.y);
+}
+// grab-the-ground pan: the point grabbed at the start of the drag stays under the cursor
+function panTo(px, py){
+  const dr = nav.drag, q = planeHit(rayAt(px, py), dr.A.y); if (!q) return null;
+  const dv = na.subVectors(dr.A, q); dv.y = 0;
+  const lim = 0.6*Math.max(5, camera.position.distanceTo(dr.A)); if (dv.length() > lim) dv.setLength(lim);
+  camera.position.add(dv); controls.target.add(dv); return dv;
+}
+// yaw about the vertical through P, then tilt about the horizontal through P (view kept 3°–89° below the horizon, camera kept above ground)
+function rotAbout(P, yaw, tilt){
+  if (yaw) { nq.setFromAxisAngle(UP, yaw); camera.position.sub(P).applyQuaternion(nq).add(P); controls.target.sub(P).applyQuaternion(nq).add(P); }
+  camera.lookAt(controls.target);
+  if (tilt) {
+    const f = na.subVectors(controls.target, camera.position).normalize(), pitch = Math.asin(Math.max(-1, Math.min(1, -f.y)));
+    const t = Math.max(0.05, Math.min(1.553, pitch + tilt)) - pitch; if (Math.abs(t) < 1e-6) return;
+    const r = nb.copy(XAX).applyQuaternion(camera.quaternion); r.y = 0; if (r.lengthSq() < 1e-9) return; r.normalize();
+    nq.setFromAxisAngle(r, -t); const c0 = nc.copy(camera.position), t0 = controls.target.clone();
+    camera.position.sub(P).applyQuaternion(nq).add(P); controls.target.sub(P).applyQuaternion(nq).add(P);
+    const d = cache[state.site], g = d && d.ground && !state.iso ? groundAt(d, camera.position.x + d.cx, d.cy - camera.position.z) : null;
+    if (g != null && camera.position.y < (g - d.zb)*state.ve + 1.5) { camera.position.copy(c0); controls.target.copy(t0); }
+    camera.lookAt(controls.target);
+  }
+}
+function navStop(){ nav.inert = null; nav.zoom.left = 0; }
+function startDrag(e, mode){
+  navStop(); fly = null;
+  const A = mode === "rot" && state.iso ? controls.target.clone() : navPick(e.clientX, e.clientY) || controls.target.clone();
+  nav.drag = {mode, id:e.pointerId, x:e.clientX, y:e.clientY, A, t:performance.now(), v:new THREE.Vector3(), yawV:0, tiltV:0};
+  if (mode === "rot") { pivotRing.position.copy(A); pivotRing.position.y += 0.05; pivotRing.scale.setScalar(Math.max(0.6, camera.position.distanceTo(A)/45)); pivotRing.visible = true; }
+  if (mode === "pan") canvas.style.cursor = "grabbing";
+}
+function startPinch(){
+  const [a, b] = [...nav.touches.values()]; nav.drag = null; navStop(); fly = null;
+  const mx = (a.x + b.x)/2, my = (a.y + b.y)/2;
+  nav.pinch = {d:Math.hypot(b.x - a.x, b.y - a.y), ang:Math.atan2(b.y - a.y, b.x - a.x), mx, my, A:navPick(mx, my) || controls.target.clone()};
+}
+function pinchMove(){
+  const P = nav.pinch, [a, b] = [...nav.touches.values()]; if (!a || !b) return;
+  const d1 = Math.hypot(b.x - a.x, b.y - a.y), ang = Math.atan2(b.y - a.y, b.x - a.x), mx = (a.x + b.x)/2, my = (a.y + b.y)/2;
+  if (d1 > 10 && P.d > 10) { const dist = Math.max(1e-3, camera.position.distanceTo(P.A)), f = Math.max(MIN_D/dist, Math.min(MAX_D/dist, P.d/d1));
+    camera.position.sub(P.A).multiplyScalar(f).add(P.A); controls.target.sub(P.A).multiplyScalar(f).add(P.A); }
+  let da = ang - P.ang; if (da > Math.PI) da -= 2*Math.PI; if (da < -Math.PI) da += 2*Math.PI;
+  rotAbout(P.A, da, (my - P.my)*(Math.PI/2)/Math.max(300, view.clientHeight));
+  Object.assign(P, {d:d1, ang, mx, my}); nav.idleT = performance.now();
+}
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+canvas.addEventListener("pointerdown", e => {
+  if (walk.on) return;
+  if (e.pointerType === "touch") {
+    nav.touches.set(e.pointerId, {x:e.clientX, y:e.clientY}); try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    if (nav.touches.size === 2) startPinch(); else if (nav.touches.size === 1) startDrag(e, "pan"); return;
+  }
+  const mode = e.button === 2 || (e.button === 0 && (e.ctrlKey || e.shiftKey || e.altKey || e.metaKey)) ? "rot" : e.button === 1 ? "zoom" : e.button === 0 ? "pan" : null;
+  if (!mode) return; if (e.button === 1) e.preventDefault();
+  startDrag(e, mode); try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+});
+canvas.addEventListener("pointermove", e => {
+  if (walk.on) { const el = $("#readout"); if (el && !el.hidden) el.hidden = true; return; }
+  if (e.pointerType === "touch" && nav.touches.has(e.pointerId)) { nav.touches.set(e.pointerId, {x:e.clientX, y:e.clientY}); if (nav.pinch) { pinchMove(); return; } }
+  const dr = nav.drag; if (!dr || dr.id !== e.pointerId) { hoverRead(e); return; }
+  const now = performance.now(), dt = Math.max(1, now - dr.t), dx = e.clientX - dr.x, dy = e.clientY - dr.y; dr.t = now; dr.x = e.clientX; dr.y = e.clientY;
+  if (dr.mode === "pan") { const dv = panTo(e.clientX, e.clientY); if (dv) dr.v.lerp(nb.copy(dv).multiplyScalar(1000/dt), 0.5); }
+  else if (dr.mode === "rot") {
+    const yaw = -dx*Math.PI/Math.max(300, view.clientWidth)*1.2, tilt = dy*(Math.PI/2)/Math.max(300, view.clientHeight);
+    rotAbout(dr.A, yaw, tilt); dr.yawV = dr.yawV*0.5 + 0.5*yaw*1000/dt; dr.tiltV = dr.tiltV*0.5 + 0.5*tilt*1000/dt;
+  } else { nav.zoom.A = dr.A; nav.zoom.t = now; nav.zoom.left = Math.max(-2.5, Math.min(2.5, nav.zoom.left + dy*0.006)); }
+});
+function endDrag(e){
+  if (e.pointerType === "touch") {
+    nav.touches.delete(e.pointerId);
+    if (nav.pinch) { if (nav.touches.size < 2) { nav.pinch = null; nav.drag = null; const rest = [...nav.touches]; if (rest.length === 1) startDrag({pointerId:rest[0][0], clientX:rest[0][1].x, clientY:rest[0][1].y}, "pan"); } nav.idleT = performance.now(); return; }
+  }
+  const dr = nav.drag; if (!dr || dr.id !== e.pointerId) return;
+  nav.drag = null; pivotRing.visible = false; canvas.style.cursor = state.pick ? "crosshair" : "";
+  if (performance.now() - dr.t < 90) {   // still moving at release: carry on and ease out
+    if (dr.mode === "pan" && dr.v.length() > 1) nav.inert = {kind:"pan", v:dr.v.clone()};
+    else if (dr.mode === "rot" && (Math.abs(dr.yawV) > 0.08 || Math.abs(dr.tiltV) > 0.08)) nav.inert = {kind:"rot", P:dr.A, yaw:dr.yawV, tilt:dr.tiltV};
+  }
+  nav.idleT = performance.now();
+}
+canvas.addEventListener("pointerup", endDrag); canvas.addEventListener("pointercancel", endDrag);
+view.addEventListener("wheel", e => {
+  const d = cache[state.site]; if (!d) return;
+  e.preventDefault(); e.stopPropagation();
+  const dy = e.deltaMode === 1 ? e.deltaY*33 : e.deltaMode === 2 ? e.deltaY*400 : e.deltaY;
+  if (walk.on) { setFov(walk.fov*Math.exp(dy*0.0012)); return; }
+  const now = performance.now(), Z = nav.zoom;
+  if (!Z.A || now - Z.t > 260 || Math.hypot(e.clientX - Z.x, e.clientY - Z.y) > 6) { Z.A = navPick(e.clientX, e.clientY) || controls.target.clone(); Z.x = e.clientX; Z.y = e.clientY; }
+  Z.t = now; fly = null; nav.inert = null; nav.idleT = now;
+  Z.left = Math.max(-2.5, Math.min(2.5, Z.left + dy*(e.ctrlKey ? 0.01 : 0.0018)));   // a trackpad pinch arrives as Ctrl + wheel with small steps
+}, {capture:true, passive:false});
+canvas.addEventListener("dblclick", e => {
+  if (walk.on || state.pick || state.iso) return;
+  const h = navPick(e.clientX, e.clientY); if (!h) return;
+  flyTo(h, Math.max(6, Math.min(60, camera.position.distanceTo(h)*0.3)));
+});
+const NAVKEYS = {ArrowUp:"fwd", KeyW:"fwd", ArrowDown:"back", KeyS:"back", ArrowLeft:"left", KeyA:"left", ArrowRight:"right", KeyD:"right",
+  KeyQ:"rotL", KeyE:"rotR", KeyR:"tiltU", KeyF:"tiltD", Equal:"zin", NumpadAdd:"zin", PageUp:"zin", Minus:"zout", NumpadSubtract:"zout", PageDown:"zout", ShiftLeft:"fast", ShiftRight:"fast"};
+// one frame of easing: inertia after a release, the wheel's remaining zoom, held keys; then, once still, the orbit target goes back onto the surface
+// at the centre of the view (no visible change) so point sizes, the near plane and detail loading follow what is in view
+function navStep(dt){
+  if (fly) { navStop(); return; }
+  const I = nav.inert;
+  if (I) { const f = Math.exp(-dt/0.3);
+    if (I.kind === "pan") { const dv = nb.copy(I.v).multiplyScalar(dt); camera.position.add(dv); controls.target.add(dv); I.v.multiplyScalar(f); if (I.v.length() < 0.3) { nav.inert = null; nav.idleT = performance.now(); } }
+    else { rotAbout(I.P, I.yaw*dt, I.tilt*dt); I.yaw *= f; I.tilt *= f; if (Math.abs(I.yaw) < 0.03 && Math.abs(I.tilt) < 0.03) { nav.inert = null; nav.idleT = performance.now(); } } }
+  const Z = nav.zoom;
+  if (Math.abs(Z.left) > 1e-4 && Z.A) {
+    const step = Z.left*(1 - Math.exp(-dt/0.085)); Z.left -= step;
+    let f = Math.exp(step); const dist = Math.max(1e-3, camera.position.distanceTo(Z.A));
+    if (dist*f < MIN_D) { f = MIN_D/dist; Z.left = 0; } else if (dist*f > MAX_D) { f = MAX_D/dist; Z.left = 0; }
+    camera.position.sub(Z.A).multiplyScalar(f).add(Z.A); controls.target.sub(Z.A).multiplyScalar(f).add(Z.A); nav.idleT = performance.now();
+  } else Z.left = 0;
+  const K = nav.keys;
+  if (K.size) {
+    const dist = camera.position.distanceTo(controls.target), sp = Math.max(4, dist*0.9)*dt*(K.has("fast") ? 2.5 : 1);
+    const f = na.subVectors(controls.target, camera.position); f.y = 0; if (f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize(); const r = nc.crossVectors(f, UP), mv = nb.set(0, 0, 0);
+    if (K.has("fwd")) mv.addScaledVector(f, sp); if (K.has("back")) mv.addScaledVector(f, -sp); if (K.has("right")) mv.addScaledVector(r, sp); if (K.has("left")) mv.addScaledVector(r, -sp);
+    camera.position.add(mv); controls.target.add(mv);
+    const yaw = (K.has("rotL") ? 1 : 0) - (K.has("rotR") ? 1 : 0), tilt = (K.has("tiltD") ? 1 : 0) - (K.has("tiltU") ? 1 : 0);
+    if (yaw || tilt) rotAbout(controls.target.clone(), yaw*1.1*dt, tilt*0.8*dt);
+    const z = (K.has("zout") ? 1 : 0) - (K.has("zin") ? 1 : 0); if (z) { Z.A = controls.target.clone(); Z.left = Math.max(-2.5, Math.min(2.5, Z.left + z*dt*1.8)); }
+    nav.idleT = performance.now();
+  }
+  if (nav.idleT && !nav.drag && !nav.inert && !nav.pinch && Z.left === 0 && !K.size && performance.now() - nav.idleT > 120) {
+    nav.idleT = 0;
+    if (!state.iso) { const r = canvas.getBoundingClientRect(), h = navPick(r.left + r.width/2, r.top + r.height/2); if (h && h.distanceTo(camera.position) > 0.5) controls.target.copy(h); }
+  }
+}
+// what is under the pointer: ground, canopy or roof height, and the class from the canopy-goals grid
+let readT = 0;
+function hoverRead(e){
+  const now = performance.now(); if (now - readT < 60) return; readT = now;
+  const d = cache[state.site], el = $("#readout"); if (!d || !el || state.iso || !d.ground) { if (el) el.hidden = true; return; }
+  const p = navPick(e.clientX, e.clientY); if (!p) { el.hidden = true; return; }
+  const xr = p.x + d.cx, yr = d.cy - p.z, g = groundAt(d, xr, yr); if (g == null) { el.hidden = true; return; }
+  el.innerHTML = readoutHtml(d, xr, yr, g); el.hidden = false;
+}
+canvas.addEventListener("pointerleave", () => { const el = $("#readout"); if (el) el.hidden = true; });
+
+// ---- street view: stand on the ground model at eye height, look around, walk
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.62, 40), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.8, depthTest:false, side:THREE.DoubleSide}));
+ring.rotation.x = -Math.PI/2; ring.visible = false; ring.renderOrder = 10; scene.add(ring);
+const hud = $("#walkhud"), mapCv = $("#wh-map"), mapCtx = mapCv.getContext("2d");
+function fwdRel(){ return [-Math.sin(walk.yaw), Math.cos(walk.yaw)]; }
+function latlon(d, xr, yr){ const g = d.meta.geo; return [g.lat[0] + g.lat[1]*xr + g.lat[2]*yr, g.lon[0] + g.lon[1]*xr + g.lon[2]*yr]; }
+function setFov(v){ walk.fov = Math.min(90, Math.max(12, v)); camera.fov = walk.fov; camera.updateProjectionMatrix(); walk.mapDirty = true; }
+function setPick(on){
+  state.pick = !!on; $("#sv").setAttribute("aria-pressed", String(state.pick));
+  canvas.style.cursor = state.pick ? "crosshair" : walk.on ? "pointer" : "";
+  $("#hint").textContent = state.pick ? "Click the spot where you want to stand · Esc to cancel" : HINT;
+}
+async function enterWalk(xr, yr, yaw, pitch){
+  const d = cache[state.site]; if (!d) return;
+  setPick(false);
+  if (!d.ground) { loadEl.hidden = false; loadEl.textContent = "Loading the ground model…"; await loadGround(d); loadEl.hidden = true; }
+  if (!d.ground || cache[state.site] !== d) return;
+  if (isoObj) { world.remove(isoObj.grp); isoObj.d.grp.visible = true; for (const l of isoObj.labels) l.el.remove(); isoObj = null; state.iso = null; }
+  if (!walk.on) walk.saved = {p:camera.position.clone(), q:controls.target.clone()};
+  if (state.ve !== 1) { state.ve = 1; world.scale.y = 1; $("#ve").value = "1"; }
+  $("#ve").disabled = true;
+  Object.assign(walk, {on:true, xr, yr, yaw, pitch:pitch || 0, glide:null, drag:null, camY:null, hudT:0, mapDirty:true}); walk.keys.clear();
+  controls.enabled = false; fly = null;
+  camera.near = 0.05; edlMat.uniforms.uNear.value = 0.05; setFov(70);
+  baseMat.size = 0.3; detMat.size = 0.09; maxPxU.value = 8*DPR; maxPxB.value = 12*DPR; edlMat.uniforms.uStrength.value = 0.07;
+  folMat.size = 0.13; maxPxF.value = 11*DPR;
+  setBg(); scene.fog = new THREE.Fog(isDark() ? 0x26394a : 0xedf5f9, 160, 1100);
+  hud.hidden = false; $("#tools").hidden = true; $("#hint").hidden = true; canvas.style.cursor = "pointer";
+  groundMesh(d).then(m => { if (m && walk.on && cache[state.site] === d) m.visible = true; });
+  if (state.sel != null) showCard(state.sel);
+  lodT = 0; walkStep(0); hudUpdate(true);
+}
+function exitWalk(quiet){
+  if (!walk.on) return; const d = cache[state.site];
+  walk.on = false; walk.keys.clear(); walk.glide = null; walk.drag = null; ring.visible = false;
+  hud.hidden = true; $("#tools").hidden = false; $("#hint").hidden = false; canvas.style.cursor = ""; $("#ve").disabled = false;
+  camera.fov = 50; camera.updateProjectionMatrix(); baseMat.size = state.size; detMat.size = detSize(); maxPxU.value = 56*DPR; maxPxB.value = 72*DPR; edlMat.uniforms.uStrength.value = 0.25;
+  scene.fog = null; if (d && d.gmesh) d.gmesh.visible = false; setBg();
+  controls.enabled = true;
+  if (d && !quiet) {
+    const f = fwdRel(), g = groundAt(d, walk.xr, walk.yr), gz = (g == null ? d.meta.zmid : g) - d.zb;
+    const q1 = new THREE.Vector3(walk.xr - d.cx, gz, -(walk.yr - d.cy)), p1 = q1.clone().add(new THREE.Vector3(-f[0]*45, 38, f[1]*45));
+    controls.target.copy(camera.position).add(new THREE.Vector3(f[0]*10, 0, -f[1]*10));
+    fly = {t0:performance.now(), p0:camera.position.clone(), q0:controls.target.clone(), p1, q1};
+  } else if (walk.saved) { camera.position.copy(walk.saved.p); controls.target.copy(walk.saved.q); }
+  controls.update(); lodT = 0;
+  if (state.sel != null) showCard(state.sel);
+}
+function glideTo(xr, yr){
+  const dist = Math.hypot(xr - walk.xr, yr - walk.yr); if (dist < 0.3) return;
+  walk.glide = {t0:performance.now(), x0:walk.xr, y0:walk.yr, x1:xr, y1:yr, dur:Math.min(2600, 350 + dist*28)};
+}
+async function groundView(t){
+  const d = cache[state.site], i = d && d.idx.get(t); if (i == null) return;
+  if (!d.ground) await loadGround(d); if (!d.ground) return;
+  const T = d.T, tx = T.x[i], ty = T.y[i];
+  let vx = walk.on ? walk.xr - tx : camera.position.x + d.cx - tx, vy = walk.on ? walk.yr - ty : d.cy - camera.position.z - ty;
+  const n = Math.hypot(vx, vy) || 1; vx /= n; vy /= n;
+  const r = Math.max(7, Math.min(32, T.cd[i]*0.9 + T.h[i]*0.45)), xr = tx + vx*r, yr = ty + vy*r, g0 = groundAt(d, xr, yr), g = g0 == null ? T.gnd[i] : g0;
+  const pitch = Math.max(-0.3, Math.min(0.85, Math.atan2(T.gnd[i] + T.h[i]*0.55 - (g + EYE), r)));
+  await enterWalk(xr, yr, Math.atan2(vx, -vy), pitch);
+}
+function walkStep(dt){
+  const d = cache[state.site]; if (!d || !d.ground) return;
+  let moved = false;
+  if (walk.glide) {
+    const g = walk.glide, k = Math.min(1, (performance.now() - g.t0)/g.dur), e = k < 0.5 ? 2*k*k : 1 - ((-2*k+2)**2)/2;
+    walk.xr = g.x0 + (g.x1 - g.x0)*e; walk.yr = g.y0 + (g.y1 - g.y0)*e; moved = true; if (k >= 1) walk.glide = null;
+  }
+  const K = walk.keys;
+  if (K.size) {
+    const v = (K.has("shift") ? 10 : 3.5)*dt, f = fwdRel(); let mx = 0, my = 0;
+    if (K.has("fwd")) { mx += f[0]; my += f[1]; } if (K.has("back")) { mx -= f[0]; my -= f[1]; }
+    if (K.has("right")) { mx += f[1]; my -= f[0]; } if (K.has("left")) { mx -= f[1]; my += f[0]; }
+    const n = Math.hypot(mx, my); if (n > 0) { walk.glide = null; walk.xr += mx/n*v; walk.yr += my/n*v; moved = true; }
+    if (K.has("turnL")) { walk.yaw += 1.3*dt; moved = true; } if (K.has("turnR")) { walk.yaw -= 1.3*dt; moved = true; }
+    if (K.has("zin")) setFov(walk.fov*Math.exp(-1.4*dt)); if (K.has("zout")) setFov(walk.fov*Math.exp(1.4*dt));
+  }
+  const G = d.ground;
+  walk.xr = Math.min(G.gx0 + G.nx*G.res - 1, Math.max(G.gx0 + 1, walk.xr)); walk.yr = Math.min(G.gy1 - 1, Math.max(G.gy1 - G.ny*G.res + 1, walk.yr));
+  const gz = groundAt(d, walk.xr, walk.yr), target = (gz == null ? 0 : gz - d.zb) + EYE;
+  walk.camY = walk.camY == null || !dt ? target : walk.camY + (target - walk.camY)*Math.min(1, dt*12);
+  camera.position.set(walk.xr - d.cx, walk.camY, -(walk.yr - d.cy)); camera.rotation.set(walk.pitch, walk.yaw, 0, "YXZ");
+  if (moved) walk.mapDirty = true;
+}
+function hudUpdate(force){
+  const d = cache[state.site]; if (!d || !walk.on) return;
+  const now = performance.now(); if (!force && now - walk.hudT < 120) return; walk.hudT = now;
+  const [la, lo] = latlon(d, walk.xr, walk.yr), f = fwdRel(), [la2, lo2] = latlon(d, walk.xr + f[0]*10, walk.yr + f[1]*10);
+  const brg = (Math.atan2((lo2 - lo)*Math.cos(la*Math.PI/180), la2 - la)*180/Math.PI + 360) % 360;
+  const gz = groundAt(d, walk.xr, walk.yr), pdeg = Math.round(Math.max(-90, Math.min(90, walk.pitch*180/Math.PI)));
+  const hf = 2*Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect)*180/Math.PI;
+  $("#wh-dir").textContent = `Facing ${DIRS[Math.round(brg/22.5) % 16]} · ${Math.round(brg)}°`;
+  $("#wh-pos").textContent = `${la.toFixed(5)}, ${lo.toFixed(5)} · ground ${fmt(gz)} m NAVD88 · zoom ${fmt(70/camera.fov, 1)}×`;
+  $("#wh-gsv").href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${la.toFixed(6)},${lo.toFixed(6)}&heading=${Math.round(brg)}&pitch=${pdeg}&fov=${Math.round(Math.min(100, Math.max(10, hf)))}`;
+  walk.mapDirty = false; drawMap();
+}
+function drawMap(){
+  const d = cache[state.site]; if (!d || !walk.on) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = mapCv.clientWidth || 170, H = mapCv.clientHeight || 170;
+  if (mapCv.width !== Math.round(W*dpr) || mapCv.height !== Math.round(H*dpr)) { mapCv.width = Math.round(W*dpr); mapCv.height = Math.round(H*dpr); }
+  const c = mapCtx, mpp = MAP_M/W, N = d.meta.naip; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = "#3a4650"; c.fillRect(0, 0, W, H);
+  if (d.naipBmp) { const sc = N.ox + walk.xr/0.5, sr = N.oy - walk.yr/0.5, hw = W*mpp/0.5/2, hh = H*mpp/0.5/2; c.drawImage(d.naipBmp, sc - hw, sr - hh, 2*hw, 2*hh, 0, 0, W, H); }
+  else naipBitmap(d).then(() => { walk.mapDirty = true; });
+  c.strokeStyle = "#ff5c8a"; c.lineWidth = 1.5;
+  for (const rg of d.meta.outline) { c.beginPath(); rg.forEach((p, k) => { const X = W/2 + (p[0] - walk.xr)/mpp, Y = H/2 - (p[1] - walk.yr)/mpp; if (k) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.closePath(); c.stroke(); }
+  const hf = 2*Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect), a = Math.atan2(-Math.cos(walk.yaw), -Math.sin(walk.yaw));
+  c.fillStyle = "rgba(255,225,77,0.42)"; c.beginPath(); c.moveTo(W/2, H/2); c.arc(W/2, H/2, Math.min(W, H)*0.34, a - hf/2, a + hf/2); c.closePath(); c.fill();
+  c.fillStyle = "#ffe14d"; c.strokeStyle = "#0a2540"; c.lineWidth = 2; c.beginPath(); c.arc(W/2, H/2, 5.5, 0, 2*Math.PI); c.fill(); c.stroke();
+  c.shadowColor = "rgba(0,0,0,0.8)"; c.shadowBlur = 3; c.fillStyle = "#fff"; c.textAlign = "center"; c.font = "600 12px 'Hanken Grotesk', system-ui, sans-serif"; c.fillText("N", W/2, 14);
+  c.textAlign = "left"; c.font = "11px 'Hanken Grotesk', system-ui, sans-serif"; c.fillText("50 m", 8, H - 14); c.fillRect(8, H - 10, 50/mpp, 3); c.shadowBlur = 0;
+}
+canvas.addEventListener("pointerdown", e => {
+  if (!walk.on) return;
+  walk.drag = {x:e.clientX, y:e.clientY, t:performance.now(), moved:0, yaw:walk.yaw, pitch:walk.pitch}; ring.visible = false;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+});
+let hovT = 0;
+canvas.addEventListener("pointermove", e => {
+  if (!walk.on) return;
+  if (walk.drag) {
+    const dx = e.clientX - walk.drag.x, dy = e.clientY - walk.drag.y, k = (camera.fov*Math.PI/180)/Math.max(200, view.clientHeight);
+    walk.drag.moved = Math.max(walk.drag.moved, Math.hypot(dx, dy));
+    walk.yaw = walk.drag.yaw + dx*k; walk.pitch = Math.max(-1.25, Math.min(1.25, walk.drag.pitch + dy*k)); walk.glide = null; walk.mapDirty = true; return;
+  }
+  const now = performance.now(); if (now - hovT < 40) return; hovT = now;
+  const d = cache[state.site]; if (!d) return;
+  const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1); ray.setFromCamera(ndc, camera);
+  const g = groundHit(d, ray.ray.origin, ray.ray.direction, 150);
+  if (g) { ring.position.set(g.x, g.y + 0.06, g.z); ring.scale.setScalar(Math.max(1, g.distanceTo(camera.position)/14)); ring.visible = true; } else ring.visible = false;
+});
+canvas.addEventListener("pointerleave", () => { ring.visible = false; });
+canvas.addEventListener("pointerup", e => {
+  if (!walk.on || !walk.drag) return; const dd = walk.drag; walk.drag = null;
+  if (dd.moved > 6 || performance.now() - dd.t > 700) return;
+  const d = cache[state.site]; if (!d) return;
+  const h = pickPoint(e.clientX, e.clientY, 200); if (!h) return;
+  if (!h.ground) {
+    const ud = h.obj.userData;
+    if (ud.bm) { const b = d.bm ? d.bm.bid[h.index] : 0; if (b) { selectB(b, false); return; } }
+    else {
+      let t = 0, hg = 0;
+      if (h.det) { const tile = d.tiles.get(ud.key), src = tile && (ud.fol ? tile.fol : tile); if (src && src.tq) { t = src.tq[h.index]; hg = src.hq[h.index]*0.2; } }
+      else { const i = ud.start + h.index; t = d.tq[i]; hg = d.hq[i]*0.2; }
+      if (t && d.idx.has(t) && hg >= 2) { select(t, false); return; }
+    }
+  }
+  glideTo(h.p.x + d.cx, d.cy - h.p.z);
+});
+mapCv.addEventListener("click", e => {
+  if (!walk.on) return; const r = mapCv.getBoundingClientRect(), mpp = MAP_M/r.width;
+  glideTo(walk.xr + (e.clientX - r.left - r.width/2)*mpp, walk.yr - (e.clientY - r.top - r.height/2)*mpp);
+});
+const KEYMAP = {KeyW:"fwd", ArrowUp:"fwd", KeyS:"back", ArrowDown:"back", KeyA:"left", KeyD:"right", ArrowLeft:"turnL", ArrowRight:"turnR",
+  Equal:"zin", NumpadAdd:"zin", Minus:"zout", NumpadSubtract:"zout", ShiftLeft:"shift", ShiftRight:"shift"};
+window.addEventListener("keydown", e => {
+  if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (e.key === "Escape") { if (walk.on) exitWalk(); else if (state.pick) setPick(false); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!walk.on) { const k = NAVKEYS[e.code]; if (!k || !cache[state.site]) return; e.preventDefault(); fly = null; nav.keys.add(k); return; }
+  const k = KEYMAP[e.code]; if (!k) return; e.preventDefault(); walk.keys.add(k);
+});
+window.addEventListener("keyup", e => { const k = KEYMAP[e.code]; if (k) walk.keys.delete(k); const n = NAVKEYS[e.code]; if (n) nav.keys.delete(n); });
+window.addEventListener("blur", () => { walk.keys.clear(); nav.keys.clear(); });
+for (const b of document.querySelectorAll("#wh-pad button")) {
+  const k = b.dataset.k, off = () => walk.keys.delete(k);
+  b.addEventListener("pointerdown", e => { e.preventDefault(); walk.keys.add(k); try { b.setPointerCapture(e.pointerId); } catch (err) {} });
+  b.addEventListener("pointerup", off); b.addEventListener("pointercancel", off); b.addEventListener("lostpointercapture", off);
+  b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); walk.keys.add(k); } });
+  b.addEventListener("keyup", e => { if (e.key === "Enter" || e.key === " ") off(); });
+}
+$("#wh-exit").addEventListener("click", () => exitWalk());
+$("#sv").addEventListener("click", () => setPick(!state.pick));
+$("#gview").addEventListener("click", () => {
+  const d = cache[state.site];
+  if (state.psel != null && d && d.meta.plant) { const S = d.meta.plant.sites, i = state.psel, v = new THREE.Vector3(); camera.getWorldDirection(v); enterWalk(S.x[i], S.y[i], Math.atan2(-v.x, -v.z), 0); return; }
+  if (state.bsel != null) groundViewB(state.bsel); else if (state.sel != null) groundView(state.sel); });
+$("#pl").addEventListener("change", e => setPlant(e.target.checked));
+
+const v3 = new THREE.Vector3();
+function place(el, x, y, z, w, h){
+  v3.set(x, y, z).project(camera);
+  if (v3.z > 1 || v3.x < -1.05 || v3.x > 1.05 || v3.y < -1.05 || v3.y > 1.05) { el.style.display = "none"; return; }
+  el.style.display = ""; el.style.left = `${(v3.x*0.5+0.5)*w}px`; el.style.top = `${(-v3.y*0.5+0.5)*h}px`;
+}
+let lastNow = 0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, Math.max(0, (now - (lastNow || now))/1000)); lastNow = now;
+  if (walk.on) { walkStep(dt); if (walk.mapDirty) hudUpdate(); }
+  else {
+    if (fly) { const k = Math.min(1, (now - fly.t0)/900), e = k < 0.5 ? 2*k*k : 1-((-2*k+2)**2)/2;
+      camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.q0, fly.q1, e); if (k >= 1) { fly = null; nav.idleT = now; } }
+    navStep(dt);
+    controls.update();
+    const dd = camera.position.distanceTo(controls.target), nn = Math.min(5, Math.max(0.2, dd*0.002));
+    if (Math.abs(nn - camera.near) > 0.05*camera.near) { camera.near = nn; camera.updateProjectionMatrix(); edlMat.uniforms.uNear.value = nn; }
+    // up close, shrink points so branches and ground detail separate instead of merging into blobs
+    const ds = detSize()*Math.min(1, Math.max(0.4, dd/35)), bs = state.size*Math.min(1, Math.max(0.5, dd/60));
+    if (Math.abs(detMat.size - ds) > 0.005) detMat.size = ds; if (Math.abs(baseMat.size - bs) > 0.005) baseMat.size = bs;
+    folMat.size = detMat.size*1.35; maxPxF.value = 70*DPR;
+    // aerial photo on the ground model under the points once zoomed in, so close views have no see-through gaps
+    const d0 = cache[state.site];
+    if (d0 && d0.ground) { const want = state.photo && !state.iso && dd < 250; if (want && !d0.gmeshP) d0.gmeshP = groundMesh(d0); if (d0.gmesh) d0.gmesh.visible = want; }
+  }
+  if (now - lodT > 250) { lodT = now; updateLOD(now); }
+  if (state.edl && edlOK) {
+    try { renderer.setRenderTarget(edlTarget()); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(edlScene, edlCam); }
+    catch (err) { console.error(err); edlOK = false; state.edl = false; $("#edl").checked = false; $("#edl").disabled = true; renderer.setRenderTarget(null); renderer.render(scene, camera); }
+  } else renderer.render(scene, camera);
+  const d = cache[state.site]; if (!d) return; const w = view.clientWidth, h = view.clientHeight;
+  if (isoObj) { const T = d.T, i = isoObj.i; for (const l of isoObj.labels) place(l.el, T.x[i]-d.cx, l.y*state.ve, -(T.y[i]-d.cy), w, h); }
+  const placed = [];
+  for (const u of d.ulabels) {
+    if (!state.ol || state.iso) { u.el.style.display = "none"; continue; }
+    place(u.el, u.x, u.y*state.ve, u.z, w, h);
+    if (u.el.style.display !== "none") placed.push([parseFloat(u.el.style.left), parseFloat(u.el.style.top)]);
+  }
+  d.labels.forEach((el, k) => {
+    if (!state.hl || state.iso) { el.style.display = "none"; return; }
+    const i = d.top[k]; place(el, d.T.x[i]-d.cx, (d.T.top[i]-d.zb)*state.ve + 1.5, -(d.T.y[i]-d.cy), w, h);
+    if (el.style.display === "none") return;
+    const x = parseFloat(el.style.left), y = parseFloat(el.style.top);
+    if (placed.some(p => Math.abs(p[0]-x) < 78 && Math.abs(p[1]-y) < 24)) { el.style.display = "none"; return; }
+    placed.push([x, y]);
+  });
+}
+const ro = new ResizeObserver(() => { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w/Math.max(1,h); camera.updateProjectionMatrix(); walk.mapDirty = true; });
+ro.observe(view);
+const start = (new URLSearchParams(location.search)).get("site");
+show(SITES.some(s => s[0] === start) ? start : SITES[0][0]).catch(err => { loadEl.hidden = false; loadEl.textContent = "Could not load the model: " + err.message; });
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
